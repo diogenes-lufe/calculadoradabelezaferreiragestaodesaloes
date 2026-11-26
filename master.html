@@ -61,6 +61,27 @@
   .eventos{display:grid;gap:6px;font-size:14px;max-height:420px;overflow:auto}
   .eventos div{display:flex;gap:10px;border-bottom:1px solid var(--line);padding-bottom:6px}
   .eventos time{color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+  /* Celular: cada cadastro vira um cartão */
+  @media (max-width:700px){
+    input{font-size:16px}
+    .busca{max-width:none}
+    header h1{font-size:19px}
+    .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .kpi b{font-size:24px}
+    .card{padding:14px}
+    .scroll{overflow:visible}
+    table,tbody{display:block}
+    thead{display:none}
+    tbody tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 12px;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+    tbody td{display:block;border:0;padding:0;min-width:0;text-align:left !important;overflow-wrap:anywhere}
+    tbody td[data-rot]::before{content:attr(data-rot);display:block;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px}
+    tbody td:nth-child(1),tbody td:nth-child(2),tbody td:nth-child(3),tbody td:last-child{grid-column:1/-1}
+    tbody td:nth-child(2){order:-2;font-size:16px}
+    tbody td:nth-child(1){order:-1}
+    tbody td:nth-child(1) .btn{width:100%;padding:11px}
+    tbody td:last-child{order:1}
+    tbody td[colspan]{grid-column:1/-1}
+  }
 </style>
 </head>
 <body>
@@ -201,6 +222,8 @@ function desenhar(){
       <td class="n">${u.acessos}</td><td class="n">${u.servicos}</td><td class="n">${u.versoes}</td>
       <td><div class="acoes"><button class="btn sm ${u.ativo ? 'perigo' : ''}" data-ativo="${esc(u.id)}" data-v="${u.ativo ? '0' : '1'}">${u.ativo ? 'Pausar acesso' : 'Liberar acesso'}</button></div></td></tr>`;
   }).join('') || `<tr><td colspan="11" class="muted">${us.length ? 'Ninguém encontrado nessa busca.' : 'Ainda não há cadastros. Quando alguém se inscrever pela capa, aparece aqui (e você recebe um e-mail).'}</td></tr>`;
+  const rots = [...document.querySelectorAll('thead th')].map(th => th.textContent.trim());
+  document.querySelectorAll('#linhas tr').forEach(tr => [...tr.cells].forEach((td, i) => { if (rots[i] && td.colSpan === 1) td.dataset.rot = rots[i]; }));
   $('#eventos').innerHTML = DADOS.entradas.map(e => `<div><time>${horaBR(e.quando)}</time><span><b>${esc(e.nome)}</b> · ${esc(e.evento)}${e.detalhe ? ` (${esc(e.detalhe)})` : ''}</span></div>`).join('') || '<span class="muted">Nada ainda.</span>';
 }
 $('#busca').addEventListener('input', () => DADOS && desenhar());

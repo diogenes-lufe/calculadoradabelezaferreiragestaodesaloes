@@ -165,6 +165,34 @@
   .versao{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
   .versao div{flex:1 1 220px;min-width:0}
   .versao small{color:var(--muted);display:block}
+  /* ---------- Celular ---------- */
+  .rotm{display:none}
+  @media (max-width:640px){
+    input,select,textarea{font-size:16px}          /* evita o zoom automático do iPhone ao tocar no campo */
+    #calc header{padding-block:12px 4px;gap:8px}
+    #calc header svg{width:40px;height:40px}
+    #calc header h1{font-size:20px}
+    #calc header .marca p,#calc header .ferreira{display:none}
+    #calc header .usuario{width:100%}
+    #calc header .usuario span{flex:1}
+    .card{padding:14px}
+    .guia{padding:14px}
+    nav button{padding:8px 12px}
+    .tip{width:24px;height:24px;font-size:13px}
+    .x{font-size:22px;padding:6px 10px}
+    .btn{padding:10px 14px}
+    .btn.sm{padding:7px 11px}
+    /* Tabelas de preencher viram cartões, um embaixo do outro */
+    table.cartoes,table.cartoes tbody{display:block}
+    table.cartoes tr.cab{display:none}
+    table.cartoes tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 10px;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;position:relative;background:var(--card)}
+    table.cartoes td{display:block;border:0;padding:0;text-align:left;min-width:0 !important;width:auto !important}
+    table.cartoes td:first-child{grid-column:1/-1;padding-right:38px}
+    table.cartoes td.so-x{position:absolute;top:6px;right:4px;width:auto}
+    table.cartoes .rotm{display:flex;align-items:center;gap:2px;font-size:12px;color:var(--muted);margin-bottom:4px;text-transform:none;letter-spacing:0}
+    table.cartoes td[data-rot]::before{content:attr(data-rot);display:block;font-size:12px;color:var(--muted);margin-bottom:4px;font-weight:400}
+    .scroll table:not(.cartoes) th,.scroll table:not(.cartoes) td{padding:6px 4px}
+  }
 </style>
 </head>
 <body>
@@ -720,11 +748,31 @@ function telaAjustes(){
 }
 
 const TELAS = {salao:telaSalao, produtos:telaProdutos, servicos:telaServicos, preco:telaPreco, tabela:telaTabela, ajustes:telaAjustes, conta:telaConta};
+/* No celular, as tabelas de preencher viram cartões: cada campo ganha o nome da coluna em cima. */
+function cartoes(){
+  document.querySelectorAll('#app table').forEach(t => {
+    if (!t.querySelector('input,select')) return;
+    const linhas = [...t.rows], cab = linhas.find(r => r.querySelector('th'));
+    if (!cab || !cab.cells[0].textContent.trim()) return;   // tabela comparativa (tamanhos nas colunas): continua tabela
+    t.classList.add('cartoes'); cab.classList.add('cab');
+    const rots = [...cab.cells].map(c => c.innerHTML), textos = [...cab.cells].map(c => c.textContent.replace('?', '').trim());
+    linhas.forEach(r => {
+      if (r === cab) return;
+      [...r.cells].forEach((c, i) => {
+        if (c.querySelector('.x') && !c.querySelector('input,select')) { c.classList.add('so-x'); return; }
+        if (!textos[i] || c.querySelector('.rotm') || c.dataset.rot) return;
+        if (c.dataset.calc !== undefined) c.dataset.rot = textos[i];          // célula calculada: rótulo só por CSS
+        else c.insertAdjacentHTML('afterbegin', `<span class="rotm">${rots[i]}</span>`);
+      });
+    });
+  });
+}
 function render(){
   document.getElementById('tabs').innerHTML = ABAS.map(([k,r]) => `<button class="${S.ui.aba===k?'on':''}" data-act="aba" data-aba="${k}">${r}</button>`).join('');
   document.getElementById('app').innerHTML = (TELAS[S.ui.aba] || telaSalao)();
   if (S.ui.aba === 'conta') carregarVersoes();
   esconderTip();
+  cartoes();
   atualizar();
 }
 
