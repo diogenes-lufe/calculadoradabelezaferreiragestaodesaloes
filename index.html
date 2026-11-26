@@ -165,6 +165,21 @@
   .versao{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
   .versao div{flex:1 1 220px;min-width:0}
   .versao small{color:var(--muted);display:block}
+  /* ---------- Relatórios ---------- */
+  .relat-serv{border-top:1px solid var(--line);padding-top:10px;margin-top:12px;break-inside:avoid}
+  .relat-serv h3{margin:0 0 4px;font-size:15.5px}
+  .relat-serv h3 small{font-weight:400;font-size:12.5px}
+  #relatorio .stat b{font-size:16px}
+  @media print{
+    @page{margin:14mm}
+    :root{--bg:#fff;--card:#fff;--ink:#1f1219;--muted:#555;--line:#ddd;--accent:#520037;--accent-soft:#f6e7ef;--orange-soft:#fff3dc;--orange-ink:#8a4b00;--ok:#2f7d4f;--ok-soft:#e5f3ea;--warn:#9a5a00;--warn-soft:#fff3dc}
+    body{background:#fff;font-size:12pt}
+    nav,footer,.faixa-master,.usuario,.guia,.abrirGuia,.no-print,#tooltip,.tip,#calc header .marca p{display:none !important}
+    #calc header .ferreira{display:flex !important}
+    .card{border:0;padding:0}
+    .scroll{overflow:visible}
+    .tag{border:1px solid #ccc}
+  }
   /* ---------- Celular ---------- */
   .rotm{display:none}
   @media (max-width:640px){
@@ -192,6 +207,9 @@
     table.cartoes .rotm{display:flex;align-items:center;gap:2px;font-size:12px;color:var(--muted);margin-bottom:4px;text-transform:none;letter-spacing:0}
     table.cartoes td[data-rot]::before{content:attr(data-rot);display:block;font-size:12px;color:var(--muted);margin-bottom:4px;font-weight:400}
     .scroll table:not(.cartoes) th,.scroll table:not(.cartoes) td{padding:6px 4px}
+    #relatorio th,#relatorio td{font-size:13px;padding:6px 3px}
+    #relatorio th{font-size:10.5px;letter-spacing:0}
+    #relatorio .tag{font-size:11.5px;padding:2px 6px}
   }
 </style>
 </head>
@@ -334,7 +352,7 @@
 <script>
 const CHAVE = 'calculadoraBeleza.v1';
 const TAMANHOS = [['curto','Curto'],['medio','Médio'],['longo','Longo'],['volumoso','Longo e volumoso']];
-const ABAS = [['salao','1. Meu salão'],['produtos','2. Meus produtos'],['servicos','3. Meus serviços'],['preco','4. Preço'],['tabela','Tabela de preços'],['ajustes','Ajustes'],['conta','Minha conta']];
+const ABAS = [['salao','1. Meu salão'],['produtos','2. Meus produtos'],['servicos','3. Meus serviços'],['preco','4. Preço'],['tabela','Tabela de preços'],['relatorios','Relatórios'],['ajustes','Ajustes'],['conta','Minha conta']];
 const FATORES_PADRAO = {curto:{p:0.6,t:0.75}, medio:{p:1,t:1}, longo:{p:1.5,t:1.25}, volumoso:{p:2,t:1.5}};
 const CATEGORIAS = ['Cabelo','Tratamento','Química','Coloração','Unhas','Estética','Outro'];
 
@@ -715,6 +733,99 @@ function telaTabela(){
   </section>`;
 }
 
+/* ---------- Relatórios: compara os preços de agora com uma versão anterior ---------- */
+const VERSAO_DADOS = {};
+let RELAT_VERSAO = '';
+function calcularTudo(estado){
+  const guardado = S; S = estado;
+  try {
+    const sal = calcSalao();
+    const servs = (estado.servicos || []).map(sv => ({ id:sv.id, nome:sv.nome, categoria:sv.categoria, varia:!!sv.varia, atual:sv.atual || {},
+      precos: sv.varia ? Object.fromEntries(TAMANHOS.map(([t]) => [t, calcServico(sv, t).sug])) : {medio: calcServico(sv, 'medio').sug} }));
+    return {fixo: sal.fixo, cpm: sal.cpm, servs};
+  } finally { S = guardado; }
+}
+function telaRelatorios(){
+  return `
+  ${guia('Como usar: relatório de preços', [
+    'Escolha com qual <b>atualização anterior</b> quer comparar. Já vem marcada a última antes da de agora.',
+    'Para cada serviço e tamanho você vê o <b>preço sugerido naquela época</b>, o <b>de agora</b> e quanto mudou.',
+    'Use <b>Imprimir ou salvar em PDF</b> para guardar o relatório ou mandar para alguém.'
+  ], '<p>Cada vez que você entra e mexe na calculadora, guardamos uma versão. Para marcar um momento importante (ex.: "Preços de janeiro"), use <b>Minha conta → Guardar esta versão</b>.</p>')}
+  <section class="card">
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0">Relatório de preços ${T('Compara os preços sugeridos de hoje com os de uma atualização anterior. Assim você sabe quanto cobrava antes e quanto precisa cobrar agora.')}</h2>
+      <button class="btn sm no-print" data-act="imprimir">Imprimir ou salvar em PDF</button>
+    </div>
+    <label class="f no-print" style="margin-top:12px;max-width:420px"><span class="lbl">Comparar com</span><select id="versaoComp"><option>Carregando versões…</option></select></label>
+    <div id="relatorio" style="margin-top:14px"><span class="muted">Carregando…</span></div>
+  </section>`;
+}
+async function carregarRelatorio(){
+  const box = () => $('#relatorio');
+  try {
+    if (nuvemPend) await enviarNuvem();
+    if (!VERSOES) VERSOES = await api('historico', {token:SESS.token});
+    if (!box()) return;
+    const sel = $('#versaoComp');
+    const opcoes = VERSOES.slice(1);   // a primeira é a situação de agora
+    if (!opcoes.length){
+      sel.innerHTML = '<option>Nenhuma atualização anterior ainda</option>'; sel.disabled = true;
+      box().innerHTML = `<p class="muted">Ainda não há uma atualização anterior para comparar. Quando você voltar outro dia e mudar algum valor, ou usar <b>Guardar esta versão</b> em Minha conta, o relatório aparece aqui.</p>${htmlRelatorio(null, null, calcularTudo(S))}`;
+      return;
+    }
+    if (!opcoes.some(v => v.id === RELAT_VERSAO)) RELAT_VERSAO = opcoes[0].id;
+    sel.disabled = false;
+    sel.innerHTML = opcoes.map(v => `<option value="${esc(v.id)}" ${v.id === RELAT_VERSAO ? 'selected' : ''}>${esc(v.nome)} (${quando(v.atualizada)})</option>`).join('');
+    const v = opcoes.find(x => x.id === RELAT_VERSAO);
+    if (!VERSAO_DADOS[v.id]) VERSAO_DADOS[v.id] = await api('versao', {token:SESS.token, id:v.id});
+    if (!box()) return;
+    box().innerHTML = htmlRelatorio(v, calcularTudo(VERSAO_DADOS[v.id]), calcularTudo(S));
+  } catch(e){
+    if (e.sessao) return sessaoAcabou();
+    if (box()) box().innerHTML = `<p class="muted">Não deu para montar o relatório: ${esc(e.message)}</p>`;
+  }
+}
+function htmlRelatorio(v, antes, agora){
+  const pct = (a, b) => (isFinite(a) && isFinite(b) && a > 0) ? (b - a) / a * 100 : NaN;
+  const dif = (a, b) => {
+    if (!isFinite(a) || !isFinite(b)) return '<span class="muted">—</span>';
+    const d = b - a, p = pct(a, b);
+    if (Math.abs(d) < 0.005) return '<span class="muted">igual</span>';
+    return `<span class="tag ${d > 0 ? 'warn' : 'ok'}">${d > 0 ? '▲' : '▼'} ${brl(Math.abs(d))}${isFinite(p) ? ` (${nf(Math.abs(p),1)}%)` : ''}</span>`;
+  };
+  const achar = sv => antes && (antes.servs.find(o => o.id === sv.id) || antes.servs.find(o => o.nome.trim().toLowerCase() === sv.nome.trim().toLowerCase()));
+  let subiu = 0, baixou = 0, novos = 0;
+  const blocos = agora.servs.map(sv => {
+    const old = achar(sv);
+    if (antes && !old) novos++;
+    const tams = sv.varia ? TAMANHOS : [['medio', 'Preço único']];
+    const linhas = tams.map(([t, rot]) => {
+      const a = old ? (old.precos[t] ?? old.precos.medio) : NaN, b = sv.precos[t];
+      if (isFinite(a) && isFinite(b)) { if (b - a > 0.004) subiu++; else if (a - b > 0.004) baixou++; }
+      const cobrava = old ? num(old.atual?.[t]) : 0, cobra = num(sv.atual?.[t]);
+      return `<tr><td>${rot}</td>
+        ${antes ? `<td class="n">${old ? brl(a) : '<span class="muted">novo</span>'}${cobrava > 0 ? `<br><small class="muted">cobrava ${brl(cobrava)}</small>` : ''}</td>` : ''}
+        <td class="n"><b>${brl(b)}</b></td>
+        ${antes ? `<td class="n">${old ? dif(a, b) : ''}</td>` : ''}
+        <td class="n">${cobra > 0 ? brl(cobra) : '<span class="muted">—</span>'}</td></tr>`;
+    }).join('');
+    return `<div class="relat-serv"><h3>${esc(sv.nome)} <small class="muted">${esc(sv.categoria || '')}</small></h3>
+      <div class="scroll"><table><tr><th>Tamanho</th>${antes ? '<th class="n">Antes</th>' : ''}<th class="n">Agora</th>${antes ? '<th class="n">Mudou</th>' : ''}<th class="n">Cobra hoje</th></tr>${linhas}</table></div></div>`;
+  }).join('');
+  const sairam = antes ? antes.servs.filter(o => !agora.servs.some(sv => sv.id === o.id || sv.nome.trim().toLowerCase() === o.nome.trim().toLowerCase())) : [];
+  const hoje = new Date();
+  const cab = `<p class="sub" style="margin:0 0 12px">${esc(SESS.usuario.nome)} ${esc(SESS.usuario.sobrenome)} · gerado em ${hoje.toLocaleDateString('pt-BR')}${v ? ` · comparando com <b>${esc(v.nome)}</b>` : ''}</p>`;
+  const resumo = antes ? `<div class="stats" style="margin:0 0 16px">
+      <div class="stat"><b>${brl(antes.fixo)} → ${brl(agora.fixo)}</b><small>Custo fixo do mês</small></div>
+      <div class="stat"><b>${brl(antes.cpm)} → ${brl(agora.cpm)}</b><small>Custo de cada minuto</small></div>
+      <div class="stat"><b>${subiu}</b><small>Preços que subiram</small></div>
+      <div class="stat"><b>${baixou}</b><small>Preços que baixaram</small></div>
+      ${novos ? `<div class="stat"><b>${novos}</b><small>Serviços novos</small></div>` : ''}
+    </div>` : '';
+  return cab + resumo + blocos + (sairam.length ? `<p class="help">Saíram desde aquela versão: ${sairam.map(o => esc(o.nome)).join(', ')}.</p>` : '');
+}
+
 function telaAjustes(){
   return `
   ${guia('Ajustes finos (opcional)', [
@@ -747,7 +858,7 @@ function telaAjustes(){
   </section>`;
 }
 
-const TELAS = {salao:telaSalao, produtos:telaProdutos, servicos:telaServicos, preco:telaPreco, tabela:telaTabela, ajustes:telaAjustes, conta:telaConta};
+const TELAS = {salao:telaSalao, produtos:telaProdutos, servicos:telaServicos, preco:telaPreco, tabela:telaTabela, ajustes:telaAjustes, conta:telaConta, relatorios:telaRelatorios};
 /* No celular, as tabelas de preencher viram cartões: cada campo ganha o nome da coluna em cima. */
 function cartoes(){
   document.querySelectorAll('#app table').forEach(t => {
@@ -771,6 +882,7 @@ function render(){
   document.getElementById('tabs').innerHTML = ABAS.map(([k,r]) => `<button class="${S.ui.aba===k?'on':''}" data-act="aba" data-aba="${k}">${r}</button>`).join('');
   document.getElementById('app').innerHTML = (TELAS[S.ui.aba] || telaSalao)();
   if (S.ui.aba === 'conta') carregarVersoes();
+  if (S.ui.aba === 'relatorios') carregarRelatorio();
   esconderTip();
   cartoes();
   atualizar();
@@ -1081,9 +1193,13 @@ async function carregarVersoes(){
   }
 }
 const valC = k => { const el = document.querySelector(`[data-c="${k}"]`); return el ? el.value.trim() : ''; };
+document.addEventListener('change', e => {
+  if (e.target.id === 'versaoComp'){ RELAT_VERSAO = e.target.value; $('#relatorio').innerHTML = '<span class="muted">Carregando…</span>'; carregarRelatorio(); }
+});
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   switch (b.dataset.act){
+    case 'imprimir': return window.print();
     case 'sair': return sair();
     case 'fecharMaster': return fecharMaster();
     case 'salvarPerfil': {
