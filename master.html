@@ -53,6 +53,7 @@
   td a{color:var(--accent)}
   tr.pausado td{opacity:.55}
   .tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600}
+  .tag.ajuda{background:var(--orange-soft);color:var(--orange-ink)}
   .tag.ok{background:var(--ok-soft);color:var(--ok)} .tag.bad{background:var(--bad-soft);color:var(--bad)}
   .acoes{display:flex;gap:6px;flex-wrap:wrap}
   .muted{color:var(--muted)}
@@ -108,12 +109,14 @@
       <div class="row" style="justify-content:space-between;margin-bottom:10px">
         <h2 style="margin:0">Cadastros</h2>
         <div class="row">
+          <label class="muted" style="display:flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" id="soAjuda" style="width:auto"> Só quem pediu ajuda</label>
           <input class="busca" id="busca" placeholder="Buscar por nome, e-mail, WhatsApp, Instagram ou CPF/CNPJ">
           <button class="btn sm" id="btCopiar">Copiar lista para planilha</button>
         </div>
       </div>
+      <p class="muted" style="font-size:13.5px;margin:0 0 10px">Para ver e ajudar alguém, clique em <b>Entrar no espaço</b>: a calculadora da pessoa abre numa aba nova, com tudo o que ela preencheu.</p>
       <div class="scroll"><table>
-        <thead><tr><th>Nome</th><th>Contato</th><th>Instagram</th><th>CPF / CNPJ</th><th>Cadastro</th><th>Última entrada</th><th class="n">Entradas</th><th class="n">Serviços</th><th class="n">Versões</th><th></th></tr></thead>
+        <thead><tr><th></th><th>Nome</th><th>Contato</th><th>Instagram</th><th>CPF / CNPJ</th><th>Cadastro</th><th>Última entrada</th><th class="n">Entradas</th><th class="n">Serviços</th><th class="n">Versões</th><th></th></tr></thead>
         <tbody id="linhas"></tbody>
       </table></div>
       <p class="muted" id="msg" style="font-size:13px;margin:10px 0 0"></p>
@@ -177,28 +180,31 @@ function desenhar(){
     ['Cadastros', us.length, true],
     ['Novos nos últimos 7 dias', us.filter(u => dias7(u.criado_em)).length],
     ['Entraram nos últimos 7 dias', us.filter(u => dias7(u.ultimo_acesso)).length],
+    ['Pediram ajuda', us.filter(u => u.ajuda).length, true],
     ['Já montaram serviços', us.filter(u => u.servicos > 0 && u.versoes > 0).length],
     ['Com acesso pausado', us.filter(u => !u.ativo).length]
   ];
   $('#kpis').innerHTML = kp.map(([t,v,d]) => `<div class="kpi${d ? ' destaque' : ''}"><b>${v}</b><small>${t}</small></div>`).join('');
   const q = $('#busca').value.trim().toLowerCase(), qd = soDig(q);
-  const lista = us.filter(u => !q || [u.nome, u.sobrenome, u.email, u.instagram].join(' ').toLowerCase().includes(q) || (qd.length >= 3 && (soDig(u.whatsapp).includes(qd) || soDig(u.documento).includes(qd))));
+  const so = $('#soAjuda').checked;
+  const lista = us.filter(u => !so || u.ajuda).filter(u => !q || [u.nome, u.sobrenome, u.email, u.instagram].join(' ').toLowerCase().includes(q) || (qd.length >= 3 && (soDig(u.whatsapp).includes(qd) || soDig(u.documento).includes(qd))));
   $('#linhas').innerHTML = lista.map(u => {
     const w = soDig(u.whatsapp), ig = String(u.instagram || '').replace(/^@/, '');
     return `<tr class="${u.ativo ? '' : 'pausado'}">
-      <td><b>${esc(u.nome)} ${esc(u.sobrenome)}</b>${u.ativo ? '' : ' <span class="tag bad">pausado</span>'}</td>
+      <td><button class="btn pri" data-abrir="${esc(u.id)}">Entrar no espaço →</button></td>
+      <td><b>${esc(u.nome)} ${esc(u.sobrenome)}</b>${u.ajuda ? ' <span class="tag ajuda">quer ajuda</span>' : ''}${u.ativo ? '' : ' <span class="tag bad">pausado</span>'}</td>
       <td><a href="mailto:${esc(u.email)}">${esc(u.email)}</a><small>${w ? `<a href="https://wa.me/55${w}" target="_blank" rel="noopener">${esc(u.whatsapp)}</a>` : ''}</small></td>
       <td>${ig ? `<a href="https://instagram.com/${encodeURIComponent(ig)}" target="_blank" rel="noopener">${esc(u.instagram)}</a>` : '<span class="muted">—</span>'}</td>
       <td>${esc(u.documento)}<small>${esc(u.tipo_doc)}</small></td>
       <td>${dataBR(u.criado_em)}</td>
       <td>${horaBR(u.ultimo_acesso)}${u.salvo_em ? `<small>salvou ${horaBR(u.salvo_em)}</small>` : ''}</td>
       <td class="n">${u.acessos}</td><td class="n">${u.servicos}</td><td class="n">${u.versoes}</td>
-      <td><div class="acoes"><button class="btn sm pri" data-abrir="${esc(u.id)}">Abrir espaço</button>
-        <button class="btn sm ${u.ativo ? 'perigo' : ''}" data-ativo="${esc(u.id)}" data-v="${u.ativo ? '0' : '1'}">${u.ativo ? 'Pausar acesso' : 'Liberar acesso'}</button></div></td></tr>`;
-  }).join('') || `<tr><td colspan="10" class="muted">${us.length ? 'Ninguém encontrado nessa busca.' : 'Ainda não há cadastros. Quando alguém se inscrever pela capa, aparece aqui (e você recebe um e-mail).'}</td></tr>`;
+      <td><div class="acoes"><button class="btn sm ${u.ativo ? 'perigo' : ''}" data-ativo="${esc(u.id)}" data-v="${u.ativo ? '0' : '1'}">${u.ativo ? 'Pausar acesso' : 'Liberar acesso'}</button></div></td></tr>`;
+  }).join('') || `<tr><td colspan="11" class="muted">${us.length ? 'Ninguém encontrado nessa busca.' : 'Ainda não há cadastros. Quando alguém se inscrever pela capa, aparece aqui (e você recebe um e-mail).'}</td></tr>`;
   $('#eventos').innerHTML = DADOS.entradas.map(e => `<div><time>${horaBR(e.quando)}</time><span><b>${esc(e.nome)}</b> · ${esc(e.evento)}${e.detalhe ? ` (${esc(e.detalhe)})` : ''}</span></div>`).join('') || '<span class="muted">Nada ainda.</span>';
 }
 $('#busca').addEventListener('input', () => DADOS && desenhar());
+$('#soAjuda').addEventListener('change', () => DADOS && desenhar());
 
 let pend = null;
 document.addEventListener('click', async e => {

@@ -219,6 +219,7 @@
       <label><span>Crie uma senha <i>(pelo menos 8 caracteres)</i></span><span class="senha"><input name="senha" type="password" autocomplete="new-password" minlength="8" required><button type="button" data-ver>mostrar</button></span></label>
       <label>Repita a senha<input name="senha2" type="password" autocomplete="new-password" required></label>
       <label class="aceite"><input type="checkbox" name="aceite"> <span>Concordo que a Ferreira Gestão de Salões guarde meus dados para liberar meu acesso, salvar meus cálculos e falar comigo. Meus dados não são vendidos nem repassados.</span></label>
+      <label class="aceite"><input type="checkbox" name="ajuda"> <span><b>Quero ajuda:</b> autorizo a equipe da Ferreira Gestão de Salões a ver meus cálculos para me orientar sobre preços (opcional).</span></label>
       <div class="erro" role="alert"></div>
       <button class="btn pri grande" type="submit">Criar minha conta e começar</button>
       <p class="seguro">Seus cálculos ficam salvos na sua conta. Você volta quando quiser, de qualquer aparelho.</p>
@@ -907,7 +908,7 @@ async function fecharMaster(){
   sessionStorage.removeItem(TKM);
   SESS = {token:null, usuario:null, master:false}; S = null;
   window.close();
-  setTimeout(() => { location.href = location.pathname; }, 300);
+  setTimeout(() => { location.href = 'master.html'; }, 300);
 }
 async function iniciar(){
   const m = location.hash.match(/^#m=(\w+)/);
@@ -944,7 +945,7 @@ document.addEventListener('click', e => {
 $('#fCadastro').addEventListener('submit', async e => {
   e.preventDefault();
   const f = e.target, d = dadosForm(f);
-  d.senha = f.senha.value; d.aceite = f.aceite.checked; erroForm('fCadastro');
+  d.senha = f.senha.value; d.aceite = f.aceite.checked; d.ajuda = f.ajuda.checked; erroForm('fCadastro');
   const falta = ['nome','sobrenome','email','whatsapp','documento','senha'].find(k => !d[k]);
   if (falta){ erroForm('fCadastro', 'Preencha todos os campos (só o Instagram é opcional).'); f[falta].focus(); return; }
   if (d.senha.length < 8) return erroForm('fCadastro', 'A senha precisa ter pelo menos 8 caracteres.');
@@ -996,6 +997,7 @@ function telaConta(){
     <h2>Meus dados</h2>
     <p class="sub">E-mail de acesso: <b>${esc(u.email)}</b>. Para trocar o e-mail, fale com a Ferreira Gestão de Salões.</p>
     <div class="grid">${cf('Nome','nome',u.nome)}${cf('Sobrenome','sobrenome',u.sobrenome)}${cf('WhatsApp','whatsapp',u.whatsapp,'type="tel"')}${cf('Instagram','instagram',u.instagram,'placeholder="@seuperfil"')}${cf(u.tipo_doc || 'CPF ou CNPJ','documento',u.documento)}</div>
+    <label class="check" style="margin-top:14px"><input type="checkbox" data-c="ajuda" ${u.ajuda ? 'checked' : ''}> <span><b>Quero ajuda da Ferreira:</b> autorizo a equipe a ver meus cálculos para me orientar sobre preços.</span></label>
     <div class="row" style="margin-top:12px"><button class="btn pri" data-act="salvarPerfil">Salvar meus dados</button><span class="muted" id="msgPerfil"></span></div>
   </section>
   <section class="card">
@@ -1039,7 +1041,7 @@ document.addEventListener('click', async e => {
     case 'salvarPerfil': {
       const m = $('#msgPerfil');
       try {
-        const u = await ocupado(b, () => api('perfil', {token:SESS.token, nome:valC('nome'), sobrenome:valC('sobrenome'), whatsapp:valC('whatsapp'), instagram:valC('instagram'), documento:valC('documento')}));
+        const u = await ocupado(b, () => api('perfil', {token:SESS.token, nome:valC('nome'), sobrenome:valC('sobrenome'), whatsapp:valC('whatsapp'), instagram:valC('instagram'), documento:valC("documento"), ajuda:document.querySelector('[data-c="ajuda"]').checked}));
         SESS.usuario = u; $('#olaUsuario').textContent = `Olá, ${u.nome}!`; render(); aviso('Seus dados foram atualizados.');
       } catch(err){ if (err.sessao) return sessaoAcabou(); m.textContent = err.message; }
       return; }
