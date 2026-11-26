@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Painel master · Calculadora da Beleza</title>
+<link rel="icon" href="img/icone.svg" type="image/svg+xml">
+<style id="antiFrame">html{display:none}</style>
+<script>if (self === top) document.getElementById("antiFrame").remove(); else top.location = self.location;</script>
+<style>
+  :root{--bg:#fbf7f9;--card:#fff;--ink:#1f1219;--muted:#6f5d67;--line:#ecdfe6;--accent:#520037;--accent-soft:#f6e7ef;--on-accent:#fff;
+    --pink:#ee85a0;--pink-soft:#fde8ee;--orange:#ffa104;--orange-soft:#fff3dc;--orange-ink:#8a4b00;--ok:#2f7d4f;--ok-soft:#e5f3ea;--bad:#b0303b;--bad-soft:#fbe5e7}
+  @media (prefers-color-scheme: dark){:root{--bg:#170d13;--card:#22151d;--ink:#f6eaf0;--muted:#b49fab;--line:#3a2731;--accent:#f19bb5;--accent-soft:#3b1d2c;--on-accent:#170d13;
+    --pink-soft:#3b1d2c;--orange-soft:#3a2a10;--orange-ink:#ffc966;--ok:#7fcf9c;--ok-soft:#1f3328;--bad:#f08b93;--bad-soft:#3d2125;color-scheme:dark}}
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:1240px;margin:0 auto;padding:20px max(16px, env(safe-area-inset-left,0px)) 40px}
+  header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+  header svg{width:42px;height:42px}
+  header h1{margin:0;font-size:22px;color:var(--accent);flex:1}
+  header h1 small{display:block;font-size:13px;color:var(--muted);font-weight:400}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px;min-width:0}
+  .card h2{margin:0 0 10px;font-size:17px}
+  .login{max-width:400px;margin:8vh auto 0}
+  .form{display:grid;gap:12px}
+  .form label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+  input{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:var(--card);width:100%}
+  input:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+  .btn{border:1px solid var(--accent);background:var(--card);color:var(--accent);padding:8px 14px;border-radius:10px;font:inherit;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-block}
+  .btn.pri{background:var(--accent);color:var(--on-accent)}
+  .btn.sm{padding:4px 10px;font-size:13px}
+  .btn.perigo{border-color:var(--bad);color:var(--bad)}
+  .btn[disabled]{opacity:.6;cursor:wait}
+  .link{border:0;background:transparent;color:var(--accent);text-decoration:underline;cursor:pointer;font:inherit;font-size:14px;padding:0;justify-self:start}
+  .erro{background:var(--bad-soft);color:var(--bad);border-radius:10px;padding:9px 12px;font-size:14px}
+  .okmsg{background:var(--ok-soft);color:var(--ok);border-radius:10px;padding:9px 12px;font-size:14px}
+  .erro:empty,.okmsg:empty{display:none}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:16px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+  .kpi b{display:block;font-size:28px;color:var(--accent);font-variant-numeric:tabular-nums;line-height:1.1}
+  .kpi small{color:var(--muted)}
+  .kpi.destaque{background:var(--orange-soft);border-color:transparent;border-left:4px solid var(--orange)}
+  .kpi.destaque b{color:var(--orange-ink)}
+  .scroll{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);font-weight:600;white-space:nowrap}
+  td.n{text-align:right;font-variant-numeric:tabular-nums}
+  td small{color:var(--muted);display:block}
+  td a{color:var(--accent)}
+  tr.pausado td{opacity:.55}
+  .tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600}
+  .tag.ok{background:var(--ok-soft);color:var(--ok)} .tag.bad{background:var(--bad-soft);color:var(--bad)}
+  .acoes{display:flex;gap:6px;flex-wrap:wrap}
+  .muted{color:var(--muted)}
+  .busca{max-width:340px}
+  .eventos{display:grid;gap:6px;font-size:14px;max-height:420px;overflow:auto}
+  .eventos div{display:flex;gap:10px;border-bottom:1px solid var(--line);padding-bottom:6px}
+  .eventos time{color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <svg viewBox="0 0 100 100" aria-hidden="true"><rect x="12" y="6" width="76" height="88" rx="20" fill="#520037"/><rect x="22" y="15" width="56" height="20" rx="9" fill="#fff"/><rect x="25" y="43" width="22" height="20" rx="8" fill="#fff"/><rect x="53" y="43" width="22" height="20" rx="8" fill="#fff"/><rect x="25" y="68" width="22" height="20" rx="8" fill="#fff"/><path d="M64 64C65.6 72 67.5 75 76 77C67.5 79 65.6 82 64 90C62.4 82 60.5 79 52 77C60.5 75 62.4 72 64 64Z" fill="#ee85a0"/></svg>
+    <h1>Painel master<small>Calculadora da Beleza · Ferreira Gestão de Salões</small></h1>
+    <div class="row" id="topoAcoes" hidden>
+      <a class="btn sm" id="linkPlanilha" target="_blank" rel="noopener">Abrir a planilha</a>
+      <button class="btn sm" id="btAtualizar">Atualizar</button>
+      <button class="btn sm" id="btSair">Sair</button>
+    </div>
+  </header>
+
+  <!-- Entrada do master -->
+  <section class="card login" id="telaLogin" hidden>
+    <form class="form" id="fLogin" novalidate>
+      <h2>Entrar no painel</h2>
+      <label>Seu e-mail<input name="email" type="email" autocomplete="username"></label>
+      <label>Senha<input name="senha" type="password" autocomplete="current-password"></label>
+      <div class="erro" role="alert"></div>
+      <button class="btn pri" type="submit">Entrar</button>
+      <button class="link" type="button" id="irCodigo">Criar ou recuperar senha</button>
+    </form>
+    <form class="form" id="fCodigo" novalidate hidden>
+      <h2>Criar ou recuperar senha</h2>
+      <p class="muted" style="margin:0">Só funciona com o e-mail master. O código chega nesse e-mail.</p>
+      <label>Seu e-mail<input name="email" type="email" autocomplete="username"></label>
+      <div class="okmsg" role="status"></div>
+      <div class="erro" role="alert"></div>
+      <button class="btn pri" type="submit">Enviar código</button>
+      <div class="form" id="etapa2" hidden>
+        <label>Código (6 números)<input name="codigo" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>
+        <label>Nova senha (8 ou mais)<input name="senha" type="password" autocomplete="new-password"></label>
+        <label>Repita a nova senha<input name="senha2" type="password" autocomplete="new-password"></label>
+        <button class="btn pri" type="button" id="btNova">Salvar senha e entrar</button>
+      </div>
+      <button class="link" type="button" id="voltarLogin">Voltar</button>
+    </form>
+  </section>
+
+  <!-- Painel -->
+  <div id="painel" hidden>
+    <div class="kpis" id="kpis"></div>
+    <section class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <h2 style="margin:0">Cadastros</h2>
+        <div class="row">
+          <input class="busca" id="busca" placeholder="Buscar por nome, e-mail, WhatsApp, Instagram ou CPF/CNPJ">
+          <button class="btn sm" id="btCopiar">Copiar lista para planilha</button>
+        </div>
+      </div>
+      <div class="scroll"><table>
+        <thead><tr><th>Nome</th><th>Contato</th><th>Instagram</th><th>CPF / CNPJ</th><th>Cadastro</th><th>Última entrada</th><th class="n">Entradas</th><th class="n">Serviços</th><th class="n">Versões</th><th></th></tr></thead>
+        <tbody id="linhas"></tbody>
+      </table></div>
+      <p class="muted" id="msg" style="font-size:13px;margin:10px 0 0"></p>
+    </section>
+    <section class="card">
+      <h2>Últimas entradas</h2>
+      <div class="eventos" id="eventos"></div>
+    </section>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script>
+const MK = 'calcBeleza.masterPainel';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dataBR = iso => iso ? `${iso.slice(8,10)}/${iso.slice(5,7)}/${iso.slice(0,4)}` : '';
+const horaBR = iso => iso ? `${dataBR(iso)} ${iso.slice(11,16)}` : '';
+const soDig = s => String(s || '').replace(/\D/g, '');
+let token = sessionStorage.getItem(MK), DADOS = null;
+
+function erro(form, t){ const el = form.querySelector('.erro'); el.textContent = t || ''; }
+async function ocupado(b, fn){ const t = b.textContent; b.disabled = true; b.textContent = 'Aguarde…'; try { return await fn(); } finally { b.disabled = false; b.textContent = t; } }
+function telaLogin(){ $('#telaLogin').hidden = false; $('#painel').hidden = true; $('#topoAcoes').hidden = true; }
+function entrou(t){ token = t; sessionStorage.setItem(MK, t); carregar(); }
+
+$('#fLogin').addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target; erro(f);
+  try { const r = await ocupado(f.querySelector('[type=submit]'), () => api('masterEntrar', {email:f.email.value.trim(), senha:f.senha.value})); f.reset(); entrou(r.token); }
+  catch(err){ erro(f, err.message); }
+});
+$('#irCodigo').onclick = () => { $('#fLogin').hidden = true; $('#fCodigo').hidden = false; $('#fCodigo').email.value = $('#fLogin').email.value; };
+$('#voltarLogin').onclick = () => { $('#fLogin').hidden = false; $('#fCodigo').hidden = true; };
+$('#fCodigo').addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target; erro(f);
+  try { const m = await ocupado(f.querySelector('[type=submit]'), () => api('masterEsqueci', {email:f.email.value.trim()})); f.querySelector('.okmsg').textContent = m; $('#etapa2').hidden = false; }
+  catch(err){ erro(f, err.message); }
+});
+$('#btNova').onclick = async e => {
+  const f = $('#fCodigo'); erro(f);
+  if (f.senha.value.length < 8) return erro(f, 'A senha precisa ter pelo menos 8 caracteres.');
+  if (f.senha.value !== f.senha2.value) return erro(f, 'As duas senhas estão diferentes.');
+  try { const r = await ocupado(e.currentTarget, () => api('masterRedefinir', {email:f.email.value.trim(), codigo:f.codigo.value.trim(), senha:f.senha.value})); f.reset(); $('#etapa2').hidden = true; f.querySelector('.okmsg').textContent = ''; $('#voltarLogin').click(); entrou(r.token); }
+  catch(err){ erro(f, err.message); }
+};
+$('#btSair').onclick = async () => { try { await api('masterSair', {token}); } catch(e){} sessionStorage.removeItem(MK); token = null; telaLogin(); };
+$('#btAtualizar').onclick = e => ocupado(e.currentTarget, carregar);
+
+async function carregar(){
+  if (!token) return telaLogin();
+  try { DADOS = await api('masterLista', {token}); }
+  catch(e){ if (e.sessao){ sessionStorage.removeItem(MK); token = null; return telaLogin(); } $('#msg').textContent = e.message; return; }
+  $('#telaLogin').hidden = true; $('#painel').hidden = false; $('#topoAcoes').hidden = false;
+  $('#linkPlanilha').href = DADOS.planilha;
+  desenhar();
+}
+function desenhar(){
+  const us = DADOS.usuarios, agora = Date.now(), dias7 = iso => iso && (agora - new Date(iso).getTime()) < 7 * 864e5;
+  const kp = [
+    ['Cadastros', us.length, true],
+    ['Novos nos últimos 7 dias', us.filter(u => dias7(u.criado_em)).length],
+    ['Entraram nos últimos 7 dias', us.filter(u => dias7(u.ultimo_acesso)).length],
+    ['Já montaram serviços', us.filter(u => u.servicos > 0 && u.versoes > 0).length],
+    ['Com acesso pausado', us.filter(u => !u.ativo).length]
+  ];
+  $('#kpis').innerHTML = kp.map(([t,v,d]) => `<div class="kpi${d ? ' destaque' : ''}"><b>${v}</b><small>${t}</small></div>`).join('');
+  const q = $('#busca').value.trim().toLowerCase(), qd = soDig(q);
+  const lista = us.filter(u => !q || [u.nome, u.sobrenome, u.email, u.instagram].join(' ').toLowerCase().includes(q) || (qd.length >= 3 && (soDig(u.whatsapp).includes(qd) || soDig(u.documento).includes(qd))));
+  $('#linhas').innerHTML = lista.map(u => {
+    const w = soDig(u.whatsapp), ig = String(u.instagram || '').replace(/^@/, '');
+    return `<tr class="${u.ativo ? '' : 'pausado'}">
+      <td><b>${esc(u.nome)} ${esc(u.sobrenome)}</b>${u.ativo ? '' : ' <span class="tag bad">pausado</span>'}</td>
+      <td><a href="mailto:${esc(u.email)}">${esc(u.email)}</a><small>${w ? `<a href="https://wa.me/55${w}" target="_blank" rel="noopener">${esc(u.whatsapp)}</a>` : ''}</small></td>
+      <td>${ig ? `<a href="https://instagram.com/${encodeURIComponent(ig)}" target="_blank" rel="noopener">${esc(u.instagram)}</a>` : '<span class="muted">—</span>'}</td>
+      <td>${esc(u.documento)}<small>${esc(u.tipo_doc)}</small></td>
+      <td>${dataBR(u.criado_em)}</td>
+      <td>${horaBR(u.ultimo_acesso)}${u.salvo_em ? `<small>salvou ${horaBR(u.salvo_em)}</small>` : ''}</td>
+      <td class="n">${u.acessos}</td><td class="n">${u.servicos}</td><td class="n">${u.versoes}</td>
+      <td><div class="acoes"><button class="btn sm pri" data-abrir="${esc(u.id)}">Abrir espaço</button>
+        <button class="btn sm ${u.ativo ? 'perigo' : ''}" data-ativo="${esc(u.id)}" data-v="${u.ativo ? '0' : '1'}">${u.ativo ? 'Pausar acesso' : 'Liberar acesso'}</button></div></td></tr>`;
+  }).join('') || `<tr><td colspan="10" class="muted">${us.length ? 'Ninguém encontrado nessa busca.' : 'Ainda não há cadastros. Quando alguém se inscrever pela capa, aparece aqui (e você recebe um e-mail).'}</td></tr>`;
+  $('#eventos').innerHTML = DADOS.entradas.map(e => `<div><time>${horaBR(e.quando)}</time><span><b>${esc(e.nome)}</b> · ${esc(e.evento)}${e.detalhe ? ` (${esc(e.detalhe)})` : ''}</span></div>`).join('') || '<span class="muted">Nada ainda.</span>';
+}
+$('#busca').addEventListener('input', () => DADOS && desenhar());
+
+let pend = null;
+document.addEventListener('click', async e => {
+  const a = e.target.closest('[data-abrir]');
+  if (a){
+    // Abre a janela já (o navegador bloqueia janelas abertas depois de esperar o servidor)
+    const w = window.open('', '_blank');
+    try {
+      const r = await ocupado(a, () => api('masterAbrir', {token, usuarioId:a.dataset.abrir}));
+      const url = new URL('index.html', location.href); url.hash = 'm=' + r.token;
+      if (w) w.location.href = url.href; else location.href = url.href;
+    } catch(err){ if (w) w.close(); $('#msg').textContent = err.message; }
+    return;
+  }
+  const b = e.target.closest('[data-ativo]');
+  if (b){
+    const ativar = b.dataset.v === '1';
+    if (!ativar && pend !== b.dataset.ativo){ pend = b.dataset.ativo; b.textContent = 'Clique de novo para pausar'; setTimeout(() => { if (pend === b.dataset.ativo){ pend = null; b.textContent = 'Pausar acesso'; } }, 5000); return; }
+    pend = null;
+    try { await ocupado(b, () => api('masterAtivo', {token, usuarioId:b.dataset.ativo, ativo:ativar})); await carregar(); $('#msg').textContent = ativar ? 'Acesso liberado.' : 'Acesso pausado: a pessoa não consegue mais entrar até você liberar.'; }
+    catch(err){ $('#msg').textContent = err.message; }
+  }
+});
+$('#btCopiar').onclick = async () => {
+  const cab = ['Nome','Sobrenome','E-mail','WhatsApp','Instagram','Tipo','CPF/CNPJ','Cadastro','Última entrada','Entradas','Serviços','Versões','Acesso'];
+  const linhas = DADOS.usuarios.map(u => [u.nome, u.sobrenome, u.email, u.whatsapp, u.instagram, u.tipo_doc, u.documento, dataBR(u.criado_em), horaBR(u.ultimo_acesso), u.acessos, u.servicos, u.versoes, u.ativo ? 'liberado' : 'pausado']);
+  const txt = [cab].concat(linhas).map(l => l.map(x => String(x ?? '').replace(/\t|\n/g, ' ')).join('\t')).join('\n');
+  try { await navigator.clipboard.writeText(txt); $('#msg').textContent = 'Lista copiada. Cole numa planilha (Ctrl+V).'; }
+  catch(e){ $('#msg').textContent = 'Não deu para copiar. Use o botão "Abrir a planilha".'; }
+};
+token ? carregar() : telaLogin();
+</script>
+</body>
+</html>

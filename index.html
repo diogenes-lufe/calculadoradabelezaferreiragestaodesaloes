@@ -1,0 +1,1073 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calculadora da Beleza · Ferreira Gestão de Salões</title>
+<meta name="description" content="Descubra o preço certo de cada serviço do seu salão: custo por minuto, rateio de produtos e preço por tamanho de cabelo.">
+<meta name="theme-color" content="#520037">
+<link rel="icon" href="img/icone.svg" type="image/svg+xml">
+<style id="antiFrame">html{display:none}</style>
+<script>if (self === top) document.getElementById("antiFrame").remove(); else top.location = self.location;</script>
+<style>
+  /* Layout: ferramenta em abas; um cartão por bloco de campos.
+     Cores: ameixa e rosa do ícone da calculadora + laranja da logo Ferreira (destaque do preço). */
+  :root{
+    --bg:#fbf7f9; --card:#fff; --ink:#1f1219; --muted:#6f5d67; --line:#ecdfe6; --on-accent:#fff;
+    --accent:#520037; --accent-soft:#f6e7ef; --pink:#ee85a0; --pink-soft:#fde8ee;
+    --orange:#ffa104; --orange-soft:#fff3dc; --orange-ink:#8a4b00; --logo:#520037;
+    --ok:#2f7d4f; --ok-soft:#e5f3ea; --warn:#9a5a00; --warn-soft:#fff3dc; --bad:#b0303b; --bad-soft:#fbe5e7;
+  }
+  @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+    --bg:#170d13; --card:#22151d; --ink:#f6eaf0; --muted:#b49fab; --line:#3a2731; --on-accent:#170d13;
+    --accent:#f19bb5; --accent-soft:#3b1d2c; --pink:#f19bb5; --pink-soft:#3b1d2c;
+    --orange:#ffb52e; --orange-soft:#3a2a10; --orange-ink:#ffc966; --logo:#7a1556;
+    --ok:#7fcf9c; --ok-soft:#1f3328; --warn:#ffc966; --warn-soft:#3a2a10; --bad:#f08b93; --bad-soft:#3d2125; color-scheme:dark; } }
+  :root[data-theme="dark"]{
+    --bg:#170d13; --card:#22151d; --ink:#f6eaf0; --muted:#b49fab; --line:#3a2731; --on-accent:#170d13;
+    --accent:#f19bb5; --accent-soft:#3b1d2c; --pink:#f19bb5; --pink-soft:#3b1d2c;
+    --orange:#ffb52e; --orange-soft:#3a2a10; --orange-ink:#ffc966; --logo:#7a1556;
+    --ok:#7fcf9c; --ok-soft:#1f3328; --warn:#ffc966; --warn-soft:#3a2a10; --bad:#f08b93; --bad-soft:#3d2125; color-scheme:dark; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+  header,main,nav .in,footer{padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
+  header{padding-block:20px 10px;max-width:1040px;margin:0 auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  header .marca{display:flex;align-items:center;gap:12px;flex:1 1 260px;min-width:0}
+  header svg{width:52px;height:52px;flex:none}
+  header h1{margin:0;font-size:26px;letter-spacing:-.3px;color:var(--accent);text-wrap:balance;line-height:1.15}
+  header p{margin:2px 0 0;color:var(--muted)}
+  .ferreira{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px 10px}
+  .ferreira small{font-size:11px;color:#6f5d67;line-height:1.2}
+  .ferreira img{height:38px;width:auto;display:block}
+  /* Guia de cada aba e ícones de ajuda */
+  .guia{background:var(--pink-soft);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:16px}
+  .guia h2{margin:0 0 8px;font-size:16px;color:var(--accent);display:flex;align-items:center;gap:8px}
+  .guia ol{margin:0;padding-left:22px;display:grid;gap:6px}
+  .guia p{margin:8px 0 0;font-size:13.5px;color:var(--muted)}
+  .guia .fechar{margin-left:auto;font-size:13px;border:0;background:transparent;color:var(--accent);cursor:pointer;text-decoration:underline}
+  .abrirGuia{border:0;background:transparent;color:var(--accent);cursor:pointer;text-decoration:underline;font:inherit;font-size:13.5px;padding:0;margin:0 0 12px}
+  .tip{display:inline-grid;place-items:center;width:19px;height:19px;border-radius:50%;border:0;background:var(--pink);color:#520037;font:700 12px/1 system-ui,sans-serif;cursor:help;vertical-align:middle;margin-left:4px;padding:0;flex:none}
+  .tip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  #tooltip{position:fixed;z-index:50;background:var(--accent);color:var(--on-accent);padding:10px 12px;border-radius:10px;font-size:13.5px;line-height:1.45;box-shadow:0 6px 24px rgba(31,18,25,.25);pointer-events:none}
+  .lbl{display:flex;align-items:center;gap:2px}
+  .passos{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .passos span{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12.5px;color:var(--muted)}
+  nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+  nav .in{max-width:1040px;margin:0 auto;display:flex;gap:4px;overflow-x:auto;padding-block:8px;scrollbar-width:none}
+  nav .in::-webkit-scrollbar{display:none}
+  nav button{border:0;background:transparent;padding:9px 14px;border-radius:999px;font:inherit;color:var(--muted);cursor:pointer;white-space:nowrap}
+  nav button.on{background:var(--accent);color:var(--on-accent)}
+  main{max-width:1040px;margin:0 auto;padding-block:18px 40px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px;min-width:0}
+  .card h2{margin:0 0 4px;font-size:17px}
+  .card .sub{margin:0 0 14px;color:var(--muted);font-size:13.5px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+  label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+  label.f .box{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden}
+  label.f .box span{padding:0 9px;color:var(--muted);font-size:13px}
+  input,select{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card);width:100%;min-width:0}
+  label.f .box input{border:0;border-radius:0}
+  input:focus,select:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+  .btn:focus-visible,nav button:focus-visible,.x:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .check{display:flex;gap:8px;align-items:center;font-size:14px}
+  .check input{width:auto}
+  table{width:100%;border-collapse:collapse}
+  th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+  th{font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);font-weight:600}
+  td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+  .scroll{overflow-x:auto}
+  .btn{border:1px solid var(--accent);background:var(--card);color:var(--accent);padding:8px 14px;border-radius:10px;font:inherit;cursor:pointer}
+  .btn.pri{background:var(--accent);color:var(--on-accent)}
+  .btn.sm{padding:4px 10px;font-size:13px}
+  .x{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:18px;line-height:1;padding:4px 8px;border-radius:8px}
+  .x:hover{background:var(--bad-soft);color:var(--bad)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:14px}
+  .stat{background:var(--accent-soft);border-radius:12px;padding:10px 12px}
+  .stat b{display:block;font-size:20px;color:var(--accent);font-variant-numeric:tabular-nums}
+  .stat small{color:var(--muted)}
+  .alert{background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:10px 12px;margin-top:12px;font-size:14px}
+  .alert:empty{display:none}
+  .price td{font-weight:700;font-size:17px;color:var(--orange-ink);background:var(--orange-soft)}
+  .price td:first-child{border-left:4px solid var(--orange)}
+  .minrow td{color:var(--bad)}
+  .tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12.5px;font-weight:600}
+  .tag.ok{background:var(--ok-soft);color:var(--ok)} .tag.warn{background:var(--warn-soft);color:var(--warn)} .tag.bad{background:var(--bad-soft);color:var(--bad)}
+  .muted{color:var(--muted)}
+  .help{font-size:13px;color:var(--muted);margin-top:10px}
+  footer{max-width:1040px;margin:0 auto;padding-block:0 30px;display:flex;flex-direction:column;gap:10px}
+  textarea{font:12px/1.4 ui-monospace,Consolas,monospace;width:100%;min-height:110px;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--card);color:var(--ink)}
+  /* ---------- Capa de entrada ---------- */
+  [hidden]{display:none !important}
+  #carregando{min-height:100vh;display:grid;place-items:center;color:var(--muted)}
+  .capa{max-width:1120px;margin:0 auto;padding:28px max(18px, env(safe-area-inset-left,0px)) 40px}
+  .capa-topo{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;margin-bottom:34px}
+  .capa-topo .marca{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--accent);font-size:18px}
+  .capa-topo .marca svg{width:40px;height:40px}
+  .heroi{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(320px,.9fr);gap:40px;align-items:start}
+  @media (max-width:860px){ .heroi{grid-template-columns:1fr;gap:28px} }
+  .selo{display:inline-flex;align-items:center;gap:6px;background:var(--pink-soft);color:var(--accent);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600}
+  .heroi h1{font-size:clamp(30px,4.6vw,46px);line-height:1.08;letter-spacing:-.8px;margin:14px 0 14px;color:var(--ink);text-wrap:balance}
+  .heroi h1 em{font-style:normal;color:var(--accent)}
+  .heroi .lead{font-size:17px;color:var(--muted);margin:0 0 22px;max-width:54ch}
+  .beneficios{list-style:none;margin:0 0 24px;padding:0;display:grid;gap:12px}
+  .beneficios li{display:flex;gap:12px;align-items:flex-start}
+  .beneficios .ic{flex:none;width:34px;height:34px;border-radius:10px;background:var(--accent-soft);display:grid;place-items:center;color:var(--accent);font-weight:700}
+  .beneficios b{display:block}
+  .beneficios span{color:var(--muted);font-size:14px}
+  .amostra{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;max-width:460px}
+  .amostra .t{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:8px}
+  .amostra .linha{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .amostra .linha div{background:var(--orange-soft);border-radius:10px;padding:8px;text-align:center;border-top:3px solid var(--orange)}
+  .amostra .linha small{display:block;color:var(--muted);font-size:12px}
+  .amostra .linha b{color:var(--orange-ink);font-size:17px;font-variant-numeric:tabular-nums}
+  .publico{margin-top:16px;color:var(--muted);font-size:14px}
+  .acesso{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 14px 40px rgba(82,0,55,.10)}
+  .abas-acesso{display:grid;grid-template-columns:1fr 1fr;background:var(--accent-soft);border-radius:12px;padding:4px;margin-bottom:18px}
+  .abas-acesso button{border:0;background:transparent;border-radius:9px;padding:9px;font:inherit;font-weight:600;color:var(--accent);cursor:pointer}
+  .abas-acesso button.on{background:var(--card);box-shadow:0 1px 4px rgba(82,0,55,.15)}
+  .form{display:grid;gap:12px}
+  .form .dois{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media (max-width:420px){ .form .dois{grid-template-columns:1fr} }
+  .form label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+  .form label i{font-style:normal;font-size:12px}
+  .form input{padding:10px 12px}
+  .form h3{margin:0;font-size:18px}
+  .form p{margin:0;color:var(--muted);font-size:14px}
+  .senha{position:relative}
+  .senha input{padding-right:64px}
+  .senha button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--accent);font:inherit;font-size:12.5px;cursor:pointer;padding:4px 6px}
+  .aceite{display:flex !important;grid-template-columns:none;gap:8px;align-items:flex-start;font-size:12.5px !important;line-height:1.4}
+  .aceite input{width:auto;margin-top:2px}
+  .btn.grande{padding:12px 16px;font-weight:700;font-size:16px;width:100%}
+  .btn[disabled]{opacity:.6;cursor:wait}
+  .link{border:0;background:transparent;color:var(--accent);text-decoration:underline;cursor:pointer;font:inherit;font-size:14px;padding:0}
+  .erro{background:var(--bad-soft);color:var(--bad);border-radius:10px;padding:9px 12px;font-size:14px}
+  .okmsg{background:var(--ok-soft);color:var(--ok);border-radius:10px;padding:9px 12px;font-size:14px}
+  .erro:empty,.okmsg:empty{display:none}
+  .seguro{font-size:12.5px;color:var(--muted);text-align:center}
+  .como{margin-top:54px}
+  .como h2{font-size:24px;margin:0 0 16px;letter-spacing:-.3px}
+  .passos4{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+  .passos4 div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .passos4 b{display:flex;align-items:center;gap:8px;color:var(--accent)}
+  .passos4 b span{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-size:13px}
+  .passos4 p{margin:6px 0 0;color:var(--muted);font-size:14px}
+  .rodape-capa{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;display:grid;gap:6px}
+  /* ---------- Dentro da calculadora ---------- */
+  .usuario{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .usuario span{font-size:13.5px;color:var(--muted)}
+  .faixa-master{background:var(--orange);color:#2a1500;padding:8px max(16px, env(safe-area-inset-left,0px));font-size:14px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+  .faixa-master .btn{border-color:#2a1500;color:#2a1500;background:#fff8ec}
+  #estadoNuvem{font-size:13px}
+  .versoes{display:grid;gap:8px}
+  .versao{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .versao div{flex:1 1 220px;min-width:0}
+  .versao small{color:var(--muted);display:block}
+</style>
+</head>
+<body>
+<div id="carregando">Carregando…</div>
+
+<!-- ======================= CAPA ======================= -->
+<div id="capa" hidden>
+ <div class="capa">
+  <div class="capa-topo">
+    <div class="marca">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><rect x="12" y="6" width="76" height="88" rx="20" fill="var(--logo)"/><rect x="22" y="15" width="56" height="20" rx="9" fill="#fff"/><rect x="25" y="43" width="22" height="20" rx="8" fill="#fff"/><rect x="53" y="43" width="22" height="20" rx="8" fill="#fff"/><rect x="25" y="68" width="22" height="20" rx="8" fill="#fff"/><path d="M64 64C65.6 72 67.5 75 76 77C67.5 79 65.6 82 64 90C62.4 82 60.5 79 52 77C60.5 75 62.4 72 64 64Z" fill="#ee85a0"/></svg>
+      Calculadora da Beleza
+    </div>
+    <div class="ferreira"><small>uma ferramenta</small><img src="img/ferreira.png" alt="Ferreira Gestão de Salões"></div>
+  </div>
+
+  <div class="heroi">
+   <div>
+    <span class="selo">✦ Para salões, barbearias e profissionais da beleza</span>
+    <h1>Descubra o <em>preço certo</em> de cada serviço do seu salão</h1>
+    <p class="lead">Coloque suas contas, seus produtos e o tempo de cada atendimento. A calculadora mostra o preço mínimo, o preço sugerido e quanto você lucra, do cabelo curto ao volumoso.</p>
+    <ul class="beneficios">
+      <li><span class="ic">1</span><div><b>Quanto custa cada minuto do seu salão</b><span>Aluguel, luz, água, pró-labore: tudo vira custo por minuto de atendimento.</span></div></li>
+      <li><span class="ic">2</span><div><b>Quanto sai de cada frasco por cliente</b><span>Rateio fácil: por dose em ml ou por quantas clientes o produto rende.</span></div></li>
+      <li><span class="ic">3</span><div><b>Preço por tamanho de cabelo</b><span>Curto, médio, longo e volumoso, calculados de uma vez.</span></div></li>
+    </ul>
+    <div class="amostra" aria-label="Exemplo de resultado">
+      <div class="t">Exemplo: hidratação num salão de cachos</div>
+      <div class="linha"><div><small>Curto</small><b>R$ 90</b></div><div><small>Médio</small><b>R$ 125</b></div><div><small>Longo</small><b>R$ 160</b></div><div><small>Volumoso</small><b>R$ 195</b></div></div>
+    </div>
+    <p class="publico">Serve para salões em geral, especialistas em cachos, barbearias e profissionais autônomos.</p>
+   </div>
+
+   <div class="acesso" id="acesso">
+    <div class="abas-acesso" role="tablist">
+      <button type="button" data-auth="cadastro" class="on" role="tab">Criar conta</button>
+      <button type="button" data-auth="entrar" role="tab">Já tenho conta</button>
+    </div>
+
+    <form class="form" id="fCadastro" novalidate>
+      <h3>Crie sua conta grátis</h3>
+      <div class="dois">
+        <label>Nome<input name="nome" autocomplete="given-name" required></label>
+        <label>Sobrenome<input name="sobrenome" autocomplete="family-name" required></label>
+      </div>
+      <label>E-mail<input name="email" type="email" autocomplete="email" required></label>
+      <div class="dois">
+        <label>WhatsApp<input name="whatsapp" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(21) 99999-8888" required></label>
+        <label><span>Instagram <i>(se tiver)</i></span><input name="instagram" placeholder="@seuperfil" autocapitalize="off"></label>
+      </div>
+      <label>CPF ou CNPJ<input name="documento" inputmode="numeric" placeholder="Só os números" required></label>
+      <label><span>Crie uma senha <i>(pelo menos 8 caracteres)</i></span><span class="senha"><input name="senha" type="password" autocomplete="new-password" minlength="8" required><button type="button" data-ver>mostrar</button></span></label>
+      <label>Repita a senha<input name="senha2" type="password" autocomplete="new-password" required></label>
+      <label class="aceite"><input type="checkbox" name="aceite"> <span>Concordo que a Ferreira Gestão de Salões guarde meus dados para liberar meu acesso, salvar meus cálculos e falar comigo. Meus dados não são vendidos nem repassados.</span></label>
+      <div class="erro" role="alert"></div>
+      <button class="btn pri grande" type="submit">Criar minha conta e começar</button>
+      <p class="seguro">Seus cálculos ficam salvos na sua conta. Você volta quando quiser, de qualquer aparelho.</p>
+    </form>
+
+    <form class="form" id="fEntrar" novalidate hidden>
+      <h3>Que bom te ver de novo</h3>
+      <label>E-mail<input name="email" type="email" autocomplete="username" required></label>
+      <label>Senha<span class="senha"><input name="senha" type="password" autocomplete="current-password" required><button type="button" data-ver>mostrar</button></span></label>
+      <div class="erro" role="alert"></div>
+      <button class="btn pri grande" type="submit">Entrar</button>
+      <button type="button" class="link" data-auth="esqueci">Esqueci minha senha</button>
+    </form>
+
+    <form class="form" id="fEsqueci" novalidate hidden>
+      <h3>Criar uma nova senha</h3>
+      <p>Digite o e-mail do seu cadastro. Vamos mandar um código de 6 números para você criar uma senha nova.</p>
+      <label>E-mail<input name="email" type="email" autocomplete="username" required></label>
+      <div class="okmsg" role="status"></div>
+      <div class="erro" role="alert"></div>
+      <button class="btn pri grande" type="submit" data-etapa="1">Enviar código</button>
+      <div class="form" id="etapaCodigo" hidden>
+        <label>Código que chegou no e-mail<input name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+        <label><span>Nova senha <i>(pelo menos 8 caracteres)</i></span><span class="senha"><input name="senha" type="password" autocomplete="new-password"><button type="button" data-ver>mostrar</button></span></label>
+        <label>Repita a nova senha<input name="senha2" type="password" autocomplete="new-password"></label>
+        <button class="btn pri grande" type="button" id="btRedefinir">Criar nova senha e entrar</button>
+      </div>
+      <button type="button" class="link" data-auth="entrar">Voltar para entrar</button>
+    </form>
+   </div>
+  </div>
+
+  <section class="como">
+    <h2>Como funciona</h2>
+    <div class="passos4">
+      <div><b><span>1</span>Meu salão</b><p>Suas contas do mês, quantas pessoas atendem e quanto da agenda fica cheia.</p></div>
+      <div><b><span>2</span>Meus produtos</b><p>O que você usa nas clientes, com o preço e o tamanho de cada embalagem.</p></div>
+      <div><b><span>3</span>Meus serviços</b><p>Tempo de cada serviço e quanto de cada produto vai nele. Corte sem produto também entra.</p></div>
+      <div><b><span>4</span>Preço</b><p>Preço mínimo, preço sugerido e lucro, por tamanho de cabelo. Pronto para virar a sua tabela.</p></div>
+    </div>
+  </section>
+
+  <div class="rodape-capa">
+    <div>Calculadora da Beleza · uma ferramenta Ferreira Gestão de Salões</div>
+    <div>Seus dados (nome, contatos e CPF ou CNPJ) servem só para liberar o seu acesso e falar com você. Para corrigir ou apagar seus dados, fale com a Ferreira Gestão de Salões.</div>
+  </div>
+ </div>
+</div>
+
+<!-- ======================= CALCULADORA ======================= -->
+<div id="calc" hidden>
+<div class="faixa-master" id="faixaMaster" hidden>
+  <span>Modo master: você está no espaço de <b id="masterNome"></b>. O que mudar aqui fica salvo na conta dessa pessoa.</span>
+  <button class="btn sm" data-act="fecharMaster">Fechar este espaço</button>
+</div>
+<header>
+  <div class="marca">
+    <svg viewBox="0 0 100 100" aria-hidden="true"><rect x="12" y="6" width="76" height="88" rx="20" fill="var(--logo)"/><rect x="22" y="15" width="56" height="20" rx="9" fill="#fff"/><rect x="25" y="43" width="22" height="20" rx="8" fill="#fff"/><rect x="53" y="43" width="22" height="20" rx="8" fill="#fff"/><rect x="25" y="68" width="22" height="20" rx="8" fill="#fff"/><path d="M64 64C65.6 72 67.5 75 76 77C67.5 79 65.6 82 64 90C62.4 82 60.5 79 52 77C60.5 75 62.4 72 64 64Z" fill="#ee85a0"/></svg>
+    <div><h1>Calculadora da Beleza</h1><p>Preço justo para cada serviço, do cabelo curto ao volumoso.</p></div>
+  </div>
+  <div class="usuario">
+    <span id="olaUsuario"></span>
+    <button class="btn sm" data-act="aba" data-aba="conta">Minha conta</button>
+    <button class="btn sm" data-act="sair" id="btSair">Sair</button>
+  </div>
+  <div class="ferreira"><small>uma ferramenta</small><img src="img/ferreira.png" alt="Ferreira Gestão de Salões"></div>
+</header>
+<nav><div class="in" id="tabs"></div></nav>
+<main id="app"></main>
+<footer>
+  <div class="row">
+    <span class="muted" id="estadoNuvem"></span>
+  </div>
+  <div class="row">
+    <button class="btn sm" data-act="aba" data-aba="conta">Ver versões salvas</button>
+    <button class="btn sm" data-act="zerar">Começar do zero</button>
+  </div>
+  <span class="muted" id="msg" style="font-size:13px"></span>
+</footer>
+</div>
+
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script>
+const CHAVE = 'calculadoraBeleza.v1';
+const TAMANHOS = [['curto','Curto'],['medio','Médio'],['longo','Longo'],['volumoso','Longo e volumoso']];
+const ABAS = [['salao','1. Meu salão'],['produtos','2. Meus produtos'],['servicos','3. Meus serviços'],['preco','4. Preço'],['tabela','Tabela de preços'],['ajustes','Ajustes'],['conta','Minha conta']];
+const FATORES_PADRAO = {curto:{p:0.6,t:0.75}, medio:{p:1,t:1}, longo:{p:1.5,t:1.25}, volumoso:{p:2,t:1.5}};
+const CATEGORIAS = ['Cabelo','Tratamento','Química','Coloração','Unhas','Estética','Outro'];
+
+const uid = () => Math.random().toString(36).slice(2,9);
+const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
+const brl = v => isFinite(v) ? v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}) : '—';
+const nf = (v,d=0) => isFinite(v) ? v.toLocaleString('pt-BR',{maximumFractionDigits:d}) : '—';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- Modelos prontos ---------- */
+const MODELOS = {
+  cachos: {
+    produtos: [
+      ['Shampoo low poo',80,1000,'ml'], ['Condicionador',75,1000,'ml'], ['Máscara de hidratação',120,1000,'g'],
+      ['Máscara de nutrição',130,1000,'g'], ['Creme para pentear',70,500,'ml'], ['Gelatina / ativador',45,500,'g'], ['Óleo finalizador',40,60,'ml']
+    ],
+    servicos: [
+      {nome:'Hidratação', cat:'Tratamento', tempo:60, varia:true, desc:2, itens:[['Shampoo low poo','dose',20],['Máscara de hidratação','dose',40],['Creme para pentear','dose',15]]},
+      {nome:'Nutrição', cat:'Tratamento', tempo:60, varia:true, desc:2, itens:[['Shampoo low poo','dose',20],['Máscara de nutrição','dose',40],['Óleo finalizador','dose',2],['Creme para pentear','dose',15]]},
+      {nome:'Lavagem e finalização', cat:'Cabelo', tempo:45, varia:true, desc:1.5, itens:[['Shampoo low poo','dose',20],['Condicionador','dose',25],['Creme para pentear','dose',15],['Gelatina / ativador','dose',15]]},
+      {nome:'Corte de cachos', cat:'Cabelo', tempo:60, varia:true, desc:1.5, itens:[['Shampoo low poo','dose',20],['Condicionador','dose',25],['Creme para pentear','dose',15]]}
+    ]
+  },
+  basico: {
+    produtos: [
+      ['Shampoo',45,1000,'ml'], ['Condicionador',45,1000,'ml'], ['Tinta (tubo)',25,60,'g'], ['Oxidante',30,900,'ml'],
+      ['Esmalte',8,9,'ml'], ['Removedor de esmalte',15,500,'ml']
+    ],
+    servicos: [
+      {nome:'Corte feminino (só corte, sem lavar)', cat:'Cabelo', tempo:40, varia:true, desc:0.5, sem:true, itens:[]},
+      {nome:'Corte feminino com lavagem', cat:'Cabelo', tempo:50, varia:true, desc:1, itens:[['Shampoo','dose',15],['Condicionador','dose',15]]},
+      {nome:'Escova', cat:'Cabelo', tempo:40, varia:true, desc:1, itens:[['Shampoo','dose',15],['Condicionador','dose',15]]},
+      {nome:'Coloração (raiz)', cat:'Coloração', tempo:90, varia:true, desc:4, itens:[['Tinta (tubo)','dose',60],['Oxidante','dose',90],['Shampoo','dose',15],['Condicionador','dose',15]]},
+      {nome:'Manicure', cat:'Unhas', tempo:40, varia:false, desc:3, itens:[['Esmalte','rend',15],['Removedor de esmalte','dose',10]]},
+      {nome:'Pedicure', cat:'Unhas', tempo:50, varia:false, desc:3.5, itens:[['Esmalte','rend',12],['Removedor de esmalte','dose',12]]},
+      {nome:'Design de sobrancelha', cat:'Estética', tempo:20, varia:false, desc:1, sem:true, itens:[]}
+    ]
+  },
+  barbearia: {
+    produtos: [
+      ['Shampoo',40,1000,'ml'], ['Pomada modeladora',45,150,'g'], ['Gel de barbear',30,500,'ml'],
+      ['Óleo para barba',35,30,'ml'], ['Pós-barba (loção)',40,250,'ml']
+    ],
+    servicos: [
+      {nome:'Corte masculino', cat:'Cabelo', tempo:30, varia:false, desc:0.5, sem:true, itens:[]},
+      {nome:'Corte masculino com lavagem e finalização', cat:'Cabelo', tempo:40, varia:false, desc:1, itens:[['Shampoo','dose',10],['Pomada modeladora','dose',2]]},
+      {nome:'Barba', cat:'Estética', tempo:30, varia:false, desc:1.5, itens:[['Gel de barbear','dose',10],['Óleo para barba','dose',1],['Pós-barba (loção)','dose',3]]},
+      {nome:'Corte e barba', cat:'Cabelo', tempo:55, varia:false, desc:2, itens:[['Pomada modeladora','dose',2],['Gel de barbear','dose',10],['Óleo para barba','dose',1],['Pós-barba (loção)','dose',3]]},
+      {nome:'Pezinho (acabamento)', cat:'Cabelo', tempo:15, varia:false, desc:0.5, sem:true, itens:[]},
+      {nome:'Sobrancelha na navalha', cat:'Estética', tempo:10, varia:false, desc:0.5, sem:true, itens:[]}
+    ]
+  }
+};
+
+function aplicarModelo(s, tipo){
+  const lista = tipo === 'completo' ? ['basico','cachos'] : [tipo];
+  s.produtos = []; s.servicos = [];
+  for (const t of lista){
+    const ids = {};
+    for (const [nome,preco,tamanho,unidade] of MODELOS[t].produtos){
+      const id = uid(); ids[nome] = id; s.produtos.push({id,nome,preco,tamanho,unidade});
+    }
+    for (const sv of MODELOS[t].servicos){
+      s.servicos.push({id:uid(), nome:sv.nome, categoria:sv.cat, tempo:sv.tempo, varia:sv.varia, descartaveis:sv.desc,
+        deslocamento:'', comissao:'', atual:{}, semProdutos: !!sv.sem, itens: sv.itens.map(([n,modo,valor]) => ({produtoId:ids[n], modo, valor}))});
+    }
+  }
+  s.ui.serv = s.servicos[0]?.id || null;
+}
+
+function estadoPadrao(){
+  const s = {
+    salao:{ tipo:'cachos',
+      custos:[{nome:'Aluguel',valor:2500},{nome:'Água',valor:200},{nome:'Luz',valor:400},{nome:'Internet e telefone',valor:200},
+              {nome:'Sistema de agenda',valor:150},{nome:'Contador',valor:400},{nome:'Limpeza e outros',valor:300}],
+      prolabore:4000, profs:2, dias:22, horas:8, ocupacao:70, comissao:40, cartao:3, imposto:6, lucro:15 },
+    fatores: JSON.parse(JSON.stringify(FATORES_PADRAO)), perda:10, arred:'5',
+    produtos:[], servicos:[], ui:{aba:'salao', serv:null}
+  };
+  aplicarModelo(s,'cachos');
+  return s;
+}
+
+let S = null;   // preenchido depois que a pessoa entra
+const salvar = () => agendarNuvem();   // guarda na conta da pessoa (ver Conta, nuvem e entrada)
+
+/* ---------- Cálculos ---------- */
+function calcSalao(){
+  const a = S.salao;
+  const fixo = a.custos.reduce((t,c) => t + num(c.valor), 0) + num(a.prolabore);
+  const minutos = num(a.profs) * num(a.dias) * num(a.horas) * 60 * num(a.ocupacao) / 100;
+  const cpm = minutos > 0 ? fixo / minutos : NaN;
+  return {fixo, minutos, cpm, cph: cpm*60};
+}
+function comissaoDe(sv){ return (sv.comissao === '' || sv.comissao == null) ? num(S.salao.comissao) : num(sv.comissao); }
+function percVenda(sv){ return (comissaoDe(sv) + num(S.salao.cartao) + num(S.salao.imposto)) / 100; }
+function custoItem(it){
+  const p = S.produtos.find(x => x.id === it.produtoId);
+  if (!p) return 0;
+  if (it.modo === 'rend') return num(it.valor) > 0 ? num(p.preco) / num(it.valor) : 0;
+  return num(p.tamanho) > 0 ? num(p.preco) / num(p.tamanho) * num(it.valor) : 0;
+}
+function arredondar(v, minimo){
+  const passo = num(S.arred);
+  if (!passo || !isFinite(v)) return v;
+  let r = Math.round(v / passo) * passo;
+  if (r < minimo) r = Math.ceil(minimo / passo) * passo;
+  return r;
+}
+function calcServico(sv, tam){
+  const f = sv.varia ? (S.fatores[tam] || {p:1,t:1}) : {p:1,t:1};
+  const {cpm} = calcSalao();
+  const prodBase = sv.semProdutos ? 0 : sv.itens.reduce((t,it) => t + custoItem(it), 0);
+  const prod = prodBase * num(f.p) * (1 + num(S.perda)/100);
+  const tempo = num(sv.tempo) * num(f.t);
+  const ctempo = cpm * tempo;
+  const desc = num(sv.descartaveis) + num(sv.deslocamento);
+  const direto = ctempo + prod + desc;
+  const pv = percVenda(sv), lucro = num(S.salao.lucro)/100;
+  const alerta = pv + lucro >= 0.8;
+  const minimo = pv < 1 ? direto / (1 - pv) : NaN;
+  const sug = alerta ? NaN : arredondar(direto / (1 - pv - lucro), minimo);
+  const lucroRS = sug * (1 - pv) - direto;
+  const lucroHora = tempo > 0 ? lucroRS / (tempo/60) : NaN;
+  const atual = num(sv.atual?.[tam]);
+  let situacao = '';
+  if (atual > 0) situacao = atual < minimo ? 'bad' : (atual < sug ? 'warn' : 'ok');
+  return {tempo, ctempo, prod, desc, direto, minimo, sug, lucroRS, lucroHora, situacao, alerta};
+}
+
+/* ---------- Saídas calculadas (atualizam sem redesenhar a tela) ---------- */
+function valorCalc(k){
+  const c = calcSalao(), p = k.split(':');
+  switch(p[0]){
+    case 'fixo': return brl(c.fixo);
+    case 'minutos': return nf(c.minutos) + ' min';
+    case 'cpm': return brl(c.cpm);
+    case 'cph': return brl(c.cph);
+    case 'perc': { const t = num(S.salao.comissao)+num(S.salao.cartao)+num(S.salao.imposto)+num(S.salao.lucro); return nf(t,1) + '%'; }
+    case 'percAlerta': { const t = num(S.salao.comissao)+num(S.salao.cartao)+num(S.salao.imposto)+num(S.salao.lucro);
+      return t >= 80 ? 'A soma passou de 80%. Assim o preço fica alto demais: revise comissão, lucro ou taxas.' : ''; }
+    case 'prod': { const x = S.produtos.find(q => q.id === p[1]); if(!x) return '';
+      const u = num(x.tamanho) > 0 ? num(x.preco)/num(x.tamanho) : NaN;
+      return isFinite(u) ? 'R$ ' + u.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:4}) + ' por ' + x.unidade : '—'; }
+    case 'item': { const sv = S.servicos.find(q => q.id === p[1]); const it = sv?.itens[+p[2]]; return it ? brl(custoItem(it)) : ''; }
+    case 'res': { const sv = S.servicos.find(q => q.id === p[1]); if(!sv) return '';
+      const r = calcServico(sv, p[2]), campo = p[3];
+      if (campo === 'tempo') return nf(r.tempo) + ' min';
+      if (campo === 'lucroHora') return brl(r.lucroHora) + '/h';
+      if (campo === 'situacao') return r.situacao === 'bad' ? '<span class="tag bad">Dá prejuízo</span>'
+        : r.situacao === 'warn' ? '<span class="tag warn">Abaixo do ideal</span>' : r.situacao === 'ok' ? '<span class="tag ok">Bom</span>' : '<span class="muted">—</span>';
+      return brl(r[campo]); }
+  }
+  return '';
+}
+function atualizar(){
+  document.querySelectorAll('[data-calc]').forEach(el => {
+    const v = valorCalc(el.dataset.calc);
+    if (el.dataset.html) el.innerHTML = v; else el.textContent = v;
+  });
+}
+
+/* ---------- Pedaços de tela ---------- */
+const T = t => `<button type="button" class="tip" aria-label="Ajuda: ${esc(t)}" data-tip="${esc(t)}">?</button>`;
+const ESTRELA = `<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1C13 8 16 11 23 12C16 13 13 16 12 23C11 16 8 13 1 12C8 11 11 8 12 1Z" fill="var(--accent)"/></svg>`;
+function guia(titulo, passos, extra=''){
+  if (S.ui.semDicas) return `<button class="abrirGuia" data-act="dicas">Mostrar como usar esta tela</button>`;
+  return `<section class="guia"><h2>${ESTRELA} ${titulo}<button class="fechar" data-act="dicas">Esconder dicas</button></h2>
+    <ol>${passos.map(p => `<li>${p}</li>`).join('')}</ol>${extra}</section>`;
+}
+function campo(rotulo, k, valor, o={}){
+  return `<label class="f"><span class="lbl">${rotulo}${o.tip?T(o.tip):''}</span><span class="box">${o.pre?`<span>${o.pre}</span>`:''}<input type="number" step="any" min="0" data-k="${k}" value="${esc(valor)}" ${o.ph?`placeholder="${esc(o.ph)}"`:''}>${o.suf?`<span>${o.suf}</span>`:''}</span></label>`;
+}
+function stat(rotulo, chave, tip){ return `<div class="stat"><b data-calc="${chave}"></b><small>${rotulo}${tip?T(tip):''}</small></div>`; }
+
+function telaSalao(){
+  const a = S.salao;
+  return `
+  ${guia('Como usar: comece por aqui', [
+    'Escolha o <b>tipo de salão</b> e clique em <b>Carregar modelo</b>. Vêm produtos e serviços de exemplo para você só ajustar.',
+    'Troque os <b>custos fixos</b> de exemplo pelas contas reais do seu salão.',
+    'Preencha o <b>tempo de trabalho</b> e os <b>percentuais</b> (comissão, cartão, imposto e lucro).',
+    'Pronto: siga para <b>Meus produtos</b>. Tudo é salvo sozinho enquanto você digita.'
+  ], `<div class="passos"><span>1. Meu salão</span><span>2. Meus produtos</span><span>3. Meus serviços</span><span>4. Preço</span></div>
+      <p>Passe o mouse (ou toque) nos ícones <b>?</b> para ver a explicação de cada campo.</p>`)}
+  <section class="card">
+    <h2>Tipo de salão ${T('Escolha o que mais parece com o seu negócio. O modelo traz produtos e serviços de exemplo com valores de mercado, para você só trocar pelos seus números.')}</h2>
+    <p class="sub">Escolha o modelo e clique em carregar. Atenção: carregar troca os produtos e serviços que estão na tela.</p>
+    <div class="row">
+      <select data-k="salao.tipo" data-static style="max-width:340px">
+        <option value="basico" ${a.tipo==='basico'?'selected':''}>Salão em geral (corte, cor, unhas, sobrancelha)</option>
+        <option value="cachos" ${a.tipo==='cachos'?'selected':''}>Especialista em cachos</option>
+        <option value="barbearia" ${a.tipo==='barbearia'?'selected':''}>Barbearia</option>
+        <option value="completo" ${a.tipo==='completo'?'selected':''}>Salão em geral + cachos</option>
+      </select>
+      <button class="btn" data-act="modelo">Carregar modelo</button>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Custos fixos do mês ${T('São as contas que chegam todo mês, mesmo que nenhum cliente apareça: aluguel, luz, água, internet, sistema, contador. Não coloque aqui os produtos usados nos clientes: eles entram na ficha de cada serviço.')}</h2>
+    <p class="sub">Tudo o que você paga todo mês, tendo cliente ou não. Se for MEI, inclua o DAS aqui. Use o × para tirar uma conta e o botão abaixo para incluir outra.</p>
+    <div class="scroll"><table>
+      <tr><th>Conta</th><th class="n">Valor por mês</th><th></th></tr>
+      ${a.custos.map((c,i) => `<tr>
+        <td><input data-k="salao.custos.${i}.nome" value="${esc(c.nome)}" placeholder="Nome da conta"></td>
+        <td class="n" style="width:170px"><input type="number" step="any" min="0" data-k="salao.custos.${i}.valor" value="${esc(c.valor)}" placeholder="R$"></td>
+        <td style="width:40px"><button class="x" title="Remover esta conta" data-act="delCusto" data-i="${i}">×</button></td></tr>`).join('')}
+    </table></div>
+    <div class="row" style="margin-top:10px"><button class="btn sm" data-act="addCusto">+ Adicionar conta</button></div>
+    <div class="grid" style="margin-top:14px">${campo('Pró-labore (o seu salário)', 'salao.prolabore', a.prolabore, {pre:'R$', tip:'Quanto você quer tirar por mês como salário pelo seu trabalho de dona. Ele entra no custo do salão, para o preço já pagar você.'})}</div>
+    <div class="stats">${stat('Total fixo por mês','fixo','Soma das contas fixas com o seu pró-labore. É quanto o salão precisa faturar, só para se manter, antes de produtos e comissões.')}</div>
+  </section>
+  <section class="card">
+    <h2>Tempo de trabalho ${T('Serve para descobrir quanto custa cada minuto do salão aberto. Esse custo entra no preço de acordo com o tempo de cada serviço.')}</h2>
+    <p class="sub">A ocupação é quanto da agenda fica realmente cheia. Use 60% a 75% se não souber.</p>
+    <div class="grid">
+      ${campo('Profissionais (cadeiras)', 'salao.profs', a.profs, {tip:'Quantas pessoas atendem ao mesmo tempo, ou quantas cadeiras ficam em uso.'})}
+      ${campo('Dias trabalhados no mês', 'salao.dias', a.dias, {tip:'Dias em que o salão abre no mês. Exemplo: de terça a sábado dá cerca de 22 dias.'})}
+      ${campo('Horas por dia', 'salao.horas', a.horas, {suf:'h', tip:'Horas de atendimento por dia, sem contar o horário de almoço.'})}
+      ${campo('Ocupação da agenda', 'salao.ocupacao', a.ocupacao, {suf:'%', tip:'Quanto da agenda fica cheia de verdade. Nenhum salão atende 100% do tempo: há buracos, faltas e intervalos. Se não souber, use 70%.'})}
+    </div>
+    <div class="stats">${stat('Minutos vendáveis no mês','minutos','Total de minutos em que o salão realmente atende no mês, já descontando a agenda vazia.')}${stat('Custo por minuto','cpm','Quanto custa manter o salão aberto a cada minuto de atendimento. Um serviço de 60 minutos carrega 60 vezes este valor.')}${stat('Custo por hora','cph','O mesmo custo, por hora de atendimento.')}</div>
+  </section>
+  <section class="card">
+    <h2>Percentuais sobre a venda ${T('São valores tirados do preço que o cliente paga. Por isso a calculadora divide o custo por eles, em vez de só somar: assim o preço final paga tudo certinho.')}</h2>
+    <p class="sub">São cobrados sobre o preço final. A comissão pode ser trocada em cada serviço.</p>
+    <div class="grid">
+      ${campo('Comissão da profissional', 'salao.comissao', a.comissao, {suf:'%', tip:'Quanto a profissional recebe de cada serviço. Se você mesma atende e não paga comissão, coloque 0.'})}
+      ${campo('Taxa média do cartão', 'salao.cartao', a.cartao, {suf:'%', tip:'Taxa média da maquininha. Pix não tem taxa, débito tem pouca e crédito parcelado tem mais. Use uma média, por exemplo 3%.'})}
+      ${campo('Imposto sobre a venda', 'salao.imposto', a.imposto, {suf:'%', ph:'0 se for MEI', tip:'Imposto que sai de cada venda, como o Simples Nacional (por exemplo 6%). Se for MEI, coloque 0 e lance o DAS nos custos fixos. Na dúvida, pergunte ao contador.'})}
+      ${campo('Lucro desejado', 'salao.lucro', a.lucro, {suf:'%', tip:'O que sobra para o salão crescer, depois de pagar tudo (inclusive o seu pró-labore). Entre 10% e 20% é comum.'})}
+    </div>
+    <div class="stats">${stat('Soma dos percentuais','perc','Comissão + cartão + imposto + lucro. Acima de 80% o preço fica alto demais.')}</div>
+    <div class="alert" data-calc="percAlerta"></div>
+  </section>
+  <div class="row"><button class="btn pri" data-act="aba" data-aba="produtos">Próximo: Meus produtos →</button></div>`;
+}
+
+function telaProdutos(){
+  return `
+  ${guia('Como usar: cadastre os produtos uma vez só', [
+    'Liste os produtos que você usa <b>no cliente</b> (shampoo, máscara, tinta, esmalte…). Produto que você vende não entra.',
+    'Digite o <b>preço que pagou</b> na embalagem inteira e o <b>tamanho</b> dela (1000 ml, 500 g…).',
+    'A coluna <b>Custo</b> mostra sozinha quanto custa cada ml ou grama. É assim que o frasco é dividido entre os clientes.',
+    'Depois, vá para <b>Meus serviços</b> e diga quanto de cada produto vai em cada serviço.'
+  ], `<p>Exemplo: shampoo de 1000 ml por R$ 80 custa R$ 0,08 por ml. Se cada cliente usa 20 ml, o shampoo dela custa R$ 1,60.</p>`)}
+  <section class="card">
+    <h2>Produtos de uso no salão</h2>
+    <p class="sub">Só o que é usado no cliente. Quando o preço de um produto subir, troque aqui: todos os serviços que usam esse produto são recalculados.</p>
+    <div class="scroll"><table>
+      <tr><th>Produto</th><th class="n">Preço pago ${T('Quanto você pagou pela embalagem inteira.')}</th><th class="n">Tamanho ${T('Quanto vem na embalagem. Exemplo: 1000 para um frasco de 1 litro (1000 ml), 500 para um pote de 500 g.')}</th><th>Unidade ${T('ml para líquidos, g para cremes e pós, un para itens contados (exemplo: caixa com 100 lâminas).')}</th><th class="n">Custo ${T('Quanto custa cada ml, grama ou unidade. A calculadora faz essa conta sozinha.')}</th><th></th></tr>
+      ${S.produtos.map((p,i) => `<tr>
+        <td style="min-width:170px"><input data-k="produtos.${i}.nome" value="${esc(p.nome)}" placeholder="Nome do produto"></td>
+        <td class="n" style="width:120px"><input type="number" step="any" min="0" data-k="produtos.${i}.preco" value="${esc(p.preco)}" placeholder="R$"></td>
+        <td class="n" style="width:110px"><input type="number" step="any" min="0" data-k="produtos.${i}.tamanho" value="${esc(p.tamanho)}"></td>
+        <td style="width:110px"><select data-k="produtos.${i}.unidade">${['ml','g','un'].map(u => `<option ${p.unidade===u?'selected':''}>${u}</option>`).join('')}</select></td>
+        <td class="n muted" style="white-space:nowrap" data-calc="prod:${p.id}"></td>
+        <td style="width:40px"><button class="x" title="Remover este produto" data-act="delProd" data-i="${i}">×</button></td></tr>`).join('')}
+    </table></div>
+    <div class="row" style="margin-top:10px"><button class="btn sm" data-act="addProd">+ Adicionar produto</button></div>
+    <p class="help">Álcool, papel toalha e produtos de limpeza não precisam entrar aqui. Coloque como "descartáveis" no serviço ou nos custos fixos.</p>
+  </section>
+  <div class="row"><button class="btn pri" data-act="aba" data-aba="servicos">Próximo: Meus serviços →</button></div>`;
+}
+
+function seletorServico(){
+  return `<select data-k="ui.serv" style="max-width:360px" aria-label="Escolha o serviço">${S.servicos.map(s => `<option value="${s.id}" ${s.id===S.ui.serv?'selected':''}>${esc(s.nome)}</option>`).join('')}</select>`;
+}
+function servAtual(){ let sv = S.servicos.find(s => s.id === S.ui.serv); if(!sv && S.servicos[0]){ sv = S.servicos[0]; S.ui.serv = sv.id; } return sv; }
+
+function telaServicos(){
+  const sv = servAtual();
+  const g = guia('Como usar: monte a ficha de cada serviço', [
+    'Escolha o serviço na lista ou clique em <b>+ Novo serviço</b>.',
+    'Preencha o <b>tempo médio</b> e os <b>descartáveis</b>. Pense numa cliente de cabelo médio.',
+    'Diga quais <b>produtos</b> vão no serviço e quanto de cada. Se for só o trabalho (como um corte a seco), marque <b>"não usa produtos"</b>.',
+    'O preço aparece no fim da tela. Para ver todos os tamanhos de cabelo, clique em <b>Ver todos os tamanhos</b>.'
+  ]);
+  if (!sv) return `${g}<section class="card"><h2>Nenhum serviço</h2><p class="sub">Crie o primeiro serviço.</p><button class="btn pri" data-act="addServ">+ Novo serviço</button></section>`;
+  const i = S.servicos.indexOf(sv);
+  return `
+  ${g}
+  <section class="card">
+    <div class="row">${seletorServico()}<button class="btn sm" data-act="addServ">+ Novo serviço</button><button class="btn sm" data-act="delServ">Apagar este</button></div>
+  </section>
+  <section class="card">
+    <h2>Ficha do serviço</h2>
+    <p class="sub">${sv.varia ? 'Preencha pensando numa cliente de <b>cabelo médio</b> (até os ombros). Os outros tamanhos são calculados sozinhos.' : 'Preço único: vale para qualquer cliente. Se o tamanho do cabelo fizer diferença, marque a opção no fim deste quadro.'}</p>
+    <div class="grid">
+      <label class="f"><span class="lbl">Nome do serviço</span><input data-k="servicos.${i}.nome" value="${esc(sv.nome)}"></label>
+      <label class="f"><span class="lbl">Categoria${T('Só para organizar a tabela de preços. Não muda o cálculo.')}</span><select data-k="servicos.${i}.categoria">${CATEGORIAS.map(c => `<option ${sv.categoria===c?'selected':''}>${c}</option>`).join('')}</select></label>
+      ${campo('Tempo médio', `servicos.${i}.tempo`, sv.tempo, {suf:'min', tip:'Do começo ao fim do atendimento, incluindo lavar e secar. Se não tiver certeza, cronometre alguns atendimentos e use a média.'})}
+      ${campo('Descartáveis', `servicos.${i}.descartaveis`, sv.descartaveis, {pre:'R$', tip:'Itens que vão para o lixo a cada cliente: luva, touca, papel alumínio, lixa, lâmina, toalha descartável. Some tudo e coloque o total em reais.'})}
+      ${campo('Deslocamento', `servicos.${i}.deslocamento`, sv.deslocamento, {pre:'R$', ph:'0', tip:'Só para atendimento na casa do cliente: gasolina, Uber, estacionamento. No salão, deixe em branco.'})}
+      ${campo('Comissão deste serviço', `servicos.${i}.comissao`, sv.comissao, {suf:'%', ph:'padrão ' + nf(num(S.salao.comissao),1), tip:'Deixe em branco para usar a comissão padrão do salão. Preencha só se este serviço paga uma comissão diferente.'})}
+    </div>
+    <label class="check" style="margin-top:14px"><input type="checkbox" data-k="servicos.${i}.varia" data-redraw ${sv.varia?'checked':''}> O preço muda conforme o tamanho do cabelo ${T('Marque quando cabelo longo ou volumoso gasta mais produto e mais tempo (hidratação, escova, coloração). Desmarque para preço único (corte masculino, unhas, sobrancelha).')}</label>
+  </section>
+  <section class="card">
+    <h2>Produtos usados${sv.varia ? ' (cliente de cabelo médio)' : ''}</h2>
+    <label class="check" style="margin-bottom:12px"><input type="checkbox" data-k="servicos.${i}.semProdutos" data-redraw ${sv.semProdutos?'checked':''}> Este serviço não usa produtos (só o trabalho, como um corte a seco) ${T('Marque para serviços que são só mão de obra. O preço considera o tempo, os descartáveis e os percentuais.')}</label>
+    ${sv.semProdutos ? `<p class="sub" style="margin:0">Sem produtos: o preço considera só o tempo, os descartáveis e os percentuais. Se mudar de ideia, desmarque a opção acima.</p>` : `
+    <p class="sub"><b>Por dose:</b> quanto vai no cliente (ml ou g). <b>Por rendimento:</b> quantos clientes a embalagem atende, para quem não mede.</p>
+    ${sv.itens.length ? '' : `<div class="alert" style="margin:0 0 12px">Nenhum produto adicionado ainda. Se for só o trabalho, marque "Este serviço não usa produtos".</div>`}
+    <div class="scroll"><table>
+      <tr><th>Produto ${T('Escolha da lista de Meus produtos. Se o produto não aparece, cadastre primeiro em Meus produtos.')}</th><th>Como informar ${T('Por dose: você sabe quanto usa (exemplo: 20 ml). Por rendimento: você sabe quantos clientes o frasco atende (exemplo: 50 clientes).')}</th><th class="n">Quantidade</th><th class="n">Custo ${T('Quanto esse produto custa neste atendimento, para um cabelo médio, antes da perda.')}</th><th></th></tr>
+      ${sv.itens.map((it,j) => { const p = S.produtos.find(x => x.id === it.produtoId); return `<tr>
+        <td style="min-width:170px"><select data-k="servicos.${i}.itens.${j}.produtoId">${p?'':'<option value="">(escolha)</option>'}${S.produtos.map(x => `<option value="${x.id}" ${x.id===it.produtoId?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></td>
+        <td style="min-width:150px"><select data-k="servicos.${i}.itens.${j}.modo" data-redraw><option value="dose" ${it.modo==='dose'?'selected':''}>Por dose</option><option value="rend" ${it.modo==='rend'?'selected':''}>Por rendimento</option></select></td>
+        <td class="n" style="min-width:170px"><label class="f"><span class="box"><input type="number" step="any" min="0" data-k="servicos.${i}.itens.${j}.valor" value="${esc(it.valor)}"><span>${it.modo==='rend' ? 'clientes' : (p?.unidade || 'ml')}</span></span></label></td>
+        <td class="n" data-calc="item:${sv.id}:${j}"></td>
+        <td style="width:40px"><button class="x" title="Remover este produto do serviço" data-act="delItem" data-i="${j}">×</button></td></tr>`; }).join('')}
+    </table></div>
+    <div class="row" style="margin-top:10px"><button class="btn sm" data-act="addItem">+ Adicionar produto</button></div>
+    <p class="help">O cálculo soma ${nf(num(S.perda))}% de perda (sobra no pote, desperdício). Dá para mudar em Ajustes.</p>`}
+  </section>
+  <section class="card">
+    <h2>Preço deste serviço</h2>
+    <p class="sub">${sv.varia ? 'Cabelo médio: preço' : 'Preço'} sugerido <b data-calc="res:${sv.id}:medio:sug"></b> · preço mínimo <span data-calc="res:${sv.id}:medio:minimo"></span></p>
+    <button class="btn pri" data-act="aba" data-aba="preco">${sv.varia ? 'Ver todos os tamanhos →' : 'Ver o cálculo completo →'}</button>
+  </section>`;
+}
+
+function telaPreco(){
+  const sv = servAtual();
+  const g = guia('Como ler esta tela', [
+    'Escolha o serviço na lista. A tabela mostra o preço para cada tamanho de cabelo.',
+    'O <b>preço sugerido</b> (em laranja) paga todos os custos, a comissão, as taxas e ainda deixa o lucro que você escolheu.',
+    'O <b>preço mínimo</b> (em vermelho) é o limite: abaixo dele, o serviço dá prejuízo.',
+    'Digite em <b>Quanto cobro hoje</b> o seu preço atual para ver se ele está bom.'
+  ]);
+  if (!sv) return `${g}<section class="card"><h2>Nenhum serviço cadastrado</h2></section>`;
+  const tams = sv.varia ? TAMANHOS : [['medio','Preço único']];
+  const pv = percVenda(sv), lucro = num(S.salao.lucro)/100;
+  const i = S.servicos.indexOf(sv);
+  const linha = (rot, campo, cls='', html=false, tip='') => `<tr class="${cls}"><td>${rot}${tip?T(tip):''}</td>${tams.map(([t]) => `<td class="n" data-calc="res:${sv.id}:${t}:${campo}" ${html?'data-html="1"':''}></td>`).join('')}</tr>`;
+  return `
+  ${g}
+  <section class="card"><div class="row">${seletorServico()}</div></section>
+  <section class="card">
+    <h2>${esc(sv.nome)}</h2>
+    <p class="sub">${sv.varia ? 'Preço por tamanho de cabelo.' : 'Este serviço tem o mesmo preço para todos os clientes.'}</p>
+    ${pv + lucro >= 0.8 ? `<div class="alert">A soma de comissão, cartão, imposto e lucro passou de 80%. Revise os percentuais em "Meu salão".</div>` : ''}
+    <div class="scroll"><table>
+      <tr><th></th>${tams.map(([,r]) => `<th class="n">${r}</th>`).join('')}</tr>
+      ${linha('Tempo','tempo','',false,'Tempo do cabelo médio multiplicado pelo fator de cada tamanho (veja em Ajustes).')}
+      ${linha('Custo do tempo','ctempo','',false,'Parte do aluguel, das contas e do seu pró-labore que este atendimento precisa pagar: custo por minuto × tempo.')}
+      ${linha('Produtos (com perda)','prod','',false,'Quanto de produto vai neste atendimento, já com a margem de perda. Cabelo longo e volumoso gasta mais.')}
+      ${linha('Descartáveis e deslocamento','desc')}
+      ${linha('<b>Custo do atendimento</b>','direto','',false,'Soma de tudo acima. É quanto custa fazer este serviço, antes de comissão, taxas, imposto e lucro.')}
+      ${linha('Preço mínimo','minimo','minrow',false,'Abaixo deste valor o serviço dá prejuízo. Ele paga os custos, a comissão, o cartão e o imposto, mas sem lucro.')}
+      ${linha('Preço sugerido','sug','price',false,'O preço recomendado: paga tudo e deixa o lucro que você escolheu. Já vem arredondado (veja em Ajustes).')}
+      ${linha('Lucro por atendimento','lucroRS','',false,'O que sobra para o salão em cada atendimento cobrado pelo preço sugerido.')}
+      ${linha('Lucro por hora','lucroHora','',false,'O lucro dividido pelo tempo do serviço. Ajuda a comparar: serviços com lucro por hora maior valem mais a pena na agenda.')}
+      <tr><td>Quanto cobro hoje${T('Digite o preço que você cobra hoje para comparar com o cálculo. É opcional.')}</td>${tams.map(([t]) => `<td class="n"><input type="number" step="any" min="0" style="max-width:120px;text-align:right" data-k="servicos.${i}.atual.${t}" value="${esc(sv.atual?.[t] ?? '')}" placeholder="R$"></td>`).join('')}</tr>
+      ${linha('Situação','situacao','',true,'Bom: igual ou acima do sugerido. Abaixo do ideal: cobre os custos, mas o lucro é menor que o desejado. Dá prejuízo: abaixo do mínimo.')}
+    </table></div>
+    <p class="help">Como chegamos aqui: custo do atendimento ÷ (1 − ${nf(comissaoDe(sv),1)}% comissão − ${nf(num(S.salao.cartao),1)}% cartão − ${nf(num(S.salao.imposto),1)}% imposto − ${nf(num(S.salao.lucro),1)}% lucro). O preço mínimo é a mesma conta sem o lucro.</p>
+  </section>`;
+}
+
+function telaTabela(){
+  return `
+  ${guia('Para que serve a tabela', [
+    'Mostra o <b>preço sugerido</b> de todos os serviços de uma vez, por tamanho de cabelo.',
+    'Serviços de preço único aparecem numa linha só.',
+    'Use para montar o cardápio de preços do salão. Para mudar um valor, ajuste a ficha do serviço em <b>Meus serviços</b>.'
+  ])}
+  <section class="card">
+    <h2>Tabela de preços sugeridos</h2>
+    <p class="sub" style="margin:0">Todos os serviços, por tamanho de cabelo.</p>
+    <div class="scroll" style="margin-top:12px"><table>
+      <tr><th>Serviço</th>${TAMANHOS.map(([,r]) => `<th class="n">${r}</th>`).join('')}</tr>
+      ${S.servicos.map(sv => `<tr><td>${esc(sv.nome)}<br><small class="muted">${esc(sv.categoria||'')}</small></td>${
+        sv.varia ? TAMANHOS.map(([t]) => `<td class="n" data-calc="res:${sv.id}:${t}:sug"></td>`).join('')
+                 : `<td class="n" colspan="4"><span data-calc="res:${sv.id}:medio:sug"></span> <small class="muted">(preço único)</small></td>`}</tr>`).join('')}
+    </table></div>
+  </section>`;
+}
+
+function telaAjustes(){
+  return `
+  ${guia('Ajustes finos (opcional)', [
+    'Aqui você muda <b>quanto cada tamanho de cabelo gasta</b> a mais que o médio. Só mexa depois de observar o seu salão por algumas semanas.',
+    'A <b>margem de perda</b> cobre o produto que sobra no pote ou cai no chão.',
+    'O <b>arredondamento</b> deixa os preços com cara de cardápio (R$ 125 em vez de R$ 123,42).'
+  ])}
+  <section class="card">
+    <h2>Fatores por tamanho de cabelo ${T('O cabelo médio vale 1. Um fator de 1,5 quer dizer que gasta 50% a mais; 0,6 quer dizer que gasta 40% a menos.')}</h2>
+    <p class="sub">Quanto cada tamanho gasta a mais (ou a menos) que o cabelo médio. Ex.: 1,5 = gasta 50% a mais.</p>
+    <div class="scroll"><table>
+      <tr><th>Tamanho</th><th class="n">Produto (×) ${T('Quanto de produto o tamanho gasta, comparado ao cabelo médio.')}</th><th class="n">Tempo (×) ${T('Quanto tempo o tamanho leva, comparado ao cabelo médio.')}</th></tr>
+      ${TAMANHOS.map(([t,r]) => `<tr><td>${r}</td>
+        <td class="n" style="width:150px"><input type="number" step="0.05" min="0" data-k="fatores.${t}.p" value="${esc(S.fatores[t].p)}"></td>
+        <td class="n" style="width:150px"><input type="number" step="0.05" min="0" data-k="fatores.${t}.t" value="${esc(S.fatores[t].t)}"></td></tr>`).join('')}
+    </table></div>
+    <div class="row" style="margin-top:10px"><button class="btn sm" data-act="fatoresPadrao">Voltar ao padrão</button></div>
+  </section>
+  <section class="card">
+    <h2>Outros ajustes</h2>
+    <div class="grid">
+      ${campo('Margem de perda dos produtos', 'perda', S.perda, {suf:'%', tip:'Um extra sobre o custo dos produtos para cobrir sobras, desperdício e aplicação a mais. 10% é um bom padrão.'})}
+      <label class="f"><span class="lbl">Arredondar o preço sugerido${T('Deixa o preço redondo. O arredondamento nunca deixa o preço abaixo do mínimo.')}</span><select data-k="arred">
+        <option value="0" ${S.arred==='0'?'selected':''}>Não arredondar</option>
+        <option value="1" ${S.arred==='1'?'selected':''}>Para o real mais próximo</option>
+        <option value="5" ${S.arred==='5'?'selected':''}>Para múltiplos de R$ 5</option>
+        <option value="10" ${S.arred==='10'?'selected':''}>Para múltiplos de R$ 10</option>
+      </select></label>
+    </div>
+  </section>`;
+}
+
+const TELAS = {salao:telaSalao, produtos:telaProdutos, servicos:telaServicos, preco:telaPreco, tabela:telaTabela, ajustes:telaAjustes, conta:telaConta};
+function render(){
+  document.getElementById('tabs').innerHTML = ABAS.map(([k,r]) => `<button class="${S.ui.aba===k?'on':''}" data-act="aba" data-aba="${k}">${r}</button>`).join('');
+  document.getElementById('app').innerHTML = (TELAS[S.ui.aba] || telaSalao)();
+  if (S.ui.aba === 'conta') carregarVersoes();
+  esconderTip();
+  atualizar();
+}
+
+/* ---------- Balão de ajuda (passar o mouse, focar com Tab ou tocar) ---------- */
+const tipEl = document.createElement('div'); tipEl.id = 'tooltip'; tipEl.hidden = true; tipEl.setAttribute('role','tooltip'); document.body.appendChild(tipEl);
+let tipAtual = null;
+function mostrarTip(b){
+  tipAtual = b; tipEl.textContent = b.dataset.tip; tipEl.hidden = false;
+  const w = Math.min(300, window.innerWidth - 24); tipEl.style.width = w + 'px';
+  const r = b.getBoundingClientRect();
+  tipEl.style.left = Math.max(12, Math.min(r.left + r.width/2 - w/2, window.innerWidth - w - 12)) + 'px';
+  const h = tipEl.offsetHeight;
+  tipEl.style.top = (r.bottom + 8 + h > window.innerHeight - 8 ? r.top - h - 8 : r.bottom + 8) + 'px';
+}
+function esconderTip(){ tipEl.hidden = true; tipAtual = null; }
+document.addEventListener('mouseover', e => { const b = e.target.closest('.tip'); if (b) mostrarTip(b); });
+document.addEventListener('mouseout', e => { if (e.target.closest('.tip')) esconderTip(); });
+document.addEventListener('focusin', e => { const b = e.target.closest('.tip'); if (b) mostrarTip(b); else esconderTip(); });
+document.addEventListener('click', e => {
+  const b = e.target.closest('.tip');
+  if (b){ e.preventDefault(); if (tipAtual === b && !tipEl.hidden) esconderTip(); else mostrarTip(b); return; }
+  if (tipAtual) esconderTip();
+}, true);
+window.addEventListener('scroll', esconderTip, {passive:true});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') esconderTip(); });
+
+/* ---------- Eventos ---------- */
+function setPath(obj, caminho, v){
+  const p = caminho.split('.'); let o = obj;
+  for (let i = 0; i < p.length-1; i++){ if (o[p[i]] == null) o[p[i]] = {}; o = o[p[i]]; }
+  o[p[p.length-1]] = v;
+}
+function lerValor(el){
+  if (el.type === 'checkbox') return el.checked;
+  if (el.type === 'number') return el.value === '' ? '' : parseFloat(el.value);
+  return el.value;
+}
+document.addEventListener('input', e => {
+  const el = e.target; if (!el.dataset.k || el.tagName === 'SELECT' || el.type === 'checkbox') return;
+  setPath(S, el.dataset.k, lerValor(el)); salvar(); atualizar();
+});
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (!el.dataset.k || !(el.tagName === 'SELECT' || el.type === 'checkbox')) return;
+  setPath(S, el.dataset.k, lerValor(el)); salvar();
+  if (el.dataset.static !== undefined) return;
+  if (el.dataset.redraw !== undefined || el.dataset.k === 'ui.serv' || el.dataset.k.endsWith('produtoId') || el.dataset.k === 'arred') render(); else atualizar();
+});
+/* Confirmação na própria página: o 1º clique pede, o 2º (em até 5 s) confirma */
+let pendente = null;
+function confirmar(b, chave, texto){
+  if (pendente === chave){ pendente = null; return true; }
+  pendente = chave;
+  if (!b.dataset.orig) b.dataset.orig = b.textContent;
+  b.textContent = texto; b.classList.add('pri');
+  setTimeout(() => { if (pendente === chave){ pendente = null; b.textContent = b.dataset.orig; b.classList.remove('pri'); } }, 5000);
+  return false;
+}
+const aviso = t => { document.getElementById('msg').textContent = t; };
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const act = b.dataset.act, i = +b.dataset.i, sv = servAtual();
+  switch(act){
+    case 'aba': S.ui.aba = b.dataset.aba; window.scrollTo(0,0); break;
+    case 'dicas': S.ui.semDicas = !S.ui.semDicas; break;
+    case 'modelo':
+      if (!confirmar(b, 'modelo', 'Troca seus produtos e serviços pelos do modelo. Clique de novo')) return;
+      aplicarModelo(S, S.salao.tipo); break;
+    case 'addCusto': S.salao.custos.push({nome:'', valor:''}); break;
+    case 'delCusto': S.salao.custos.splice(i,1); break;
+    case 'addProd': S.produtos.push({id:uid(), nome:'', preco:'', tamanho:'', unidade:'ml'}); break;
+    case 'delProd':
+      if (S.servicos.some(s => s.itens.some(it => it.produtoId === S.produtos[i].id)) && !confirmar(b, 'delProd' + i, 'Usado em serviço. Apagar?')) return;
+      S.produtos.splice(i,1); break;
+    case 'addServ': { const n = {id:uid(), nome:'Novo serviço', categoria:'Cabelo', tempo:60, varia:true, descartaveis:0, deslocamento:'', comissao:'', atual:{}, semProdutos:false, itens:[]};
+      S.servicos.push(n); S.ui.serv = n.id; S.ui.aba = 'servicos'; break; }
+    case 'delServ': if (!sv || !confirmar(b, 'delServ', 'Clique de novo para apagar')) return;
+      S.servicos.splice(S.servicos.indexOf(sv),1); S.ui.serv = S.servicos[0]?.id || null; break;
+    case 'addItem': if (sv) sv.itens.push({produtoId:S.produtos[0]?.id || '', modo:'dose', valor:''}); break;
+    case 'delItem': if (sv) sv.itens.splice(i,1); break;
+    case 'fatoresPadrao': S.fatores = JSON.parse(JSON.stringify(FATORES_PADRAO)); break;
+    case 'exportar': {
+      const txt = JSON.stringify(S);
+      const caixa = document.getElementById('impTxt');
+      navigator.clipboard.writeText(txt).then(
+        () => aviso('Dados copiados. Guarde num bloco de notas ou mande para você mesmo no WhatsApp.'),
+        () => { document.getElementById('impBox').hidden = false; caixa.value = txt; caixa.select(); aviso('Não deu para copiar sozinho: os dados estão selecionados na caixa acima. Use Ctrl+C.'); });
+      return; }
+    case 'mostrarImp': { const box = document.getElementById('impBox'); box.hidden = !box.hidden; return; }
+    case 'importar': {
+      try {
+        const d = JSON.parse(document.getElementById('impTxt').value);
+        if (!d.salao || !d.produtos || !d.servicos) throw 0;
+        S = d; S.ui = S.ui || {aba:'salao'}; document.getElementById('impBox').hidden = true; aviso('Dados restaurados.');
+      } catch(err){ aviso('Esse texto não é uma cópia da Calculadora da Beleza. Cole exatamente o que foi copiado.'); return; }
+      break; }
+    case 'zerar': if (!confirmar(b, 'zerar', 'Apaga tudo. Clique de novo')) return; S = estadoPadrao(); aviso('Voltou ao exemplo inicial.'); break;
+    default: return;
+  }
+  salvar(); render();
+});
+
+/* ======================= Conta, nuvem e entrada ======================= */
+const TK = 'calcBeleza.token', TKM = 'calcBeleza.master';
+let SESS = {token:null, usuario:null, master:false};
+let VERSOES = null;
+const $ = s => document.querySelector(s);
+function mostrar(id){ ['carregando','capa','calc'].forEach(x => { document.getElementById(x).hidden = x !== id; }); window.scrollTo(0,0); }
+const quando = iso => iso ? `${iso.slice(8,10)}/${iso.slice(5,7)}/${iso.slice(0,4)} às ${iso.slice(11,16)}` : '';
+
+/* --- Salvar na conta (2,5 s depois da última mudança) --- */
+let timerNuvem = null, enviando = false, ultimoEnviado = '', nuvemPend = false;
+const semUi = s => JSON.stringify(Object.assign({}, s, {ui: undefined}));
+function estadoNuvem(t){ const el = $('#estadoNuvem'); if (el) el.textContent = t; }
+function agendarNuvem(){
+  if (!SESS.token || !S) return;
+  try { localStorage.setItem('calcBeleza.copia.' + SESS.usuario.id, JSON.stringify(S)); } catch(e){}
+  if (semUi(S) === ultimoEnviado) return;
+  nuvemPend = true; estadoNuvem('Alterações ainda não salvas…');
+  clearTimeout(timerNuvem); timerNuvem = setTimeout(() => enviarNuvem(), 2500);
+}
+async function enviarNuvem(nomeVersao){
+  if (!SESS.token || !S) return;
+  if (enviando){ await new Promise(r => setTimeout(r, 800)); return enviarNuvem(nomeVersao); }
+  const assin = semUi(S);
+  if (!nomeVersao && assin === ultimoEnviado){ nuvemPend = false; return; }
+  clearTimeout(timerNuvem);
+  enviando = true; estadoNuvem('Salvando…');
+  try {
+    const r = await api('salvar', {token:SESS.token, dados:S, nomeVersao: nomeVersao || ''});
+    ultimoEnviado = assin; nuvemPend = semUi(S) !== assin;
+    estadoNuvem(`✓ Tudo salvo na sua conta às ${r.quando.slice(11,16)}.`);
+    VERSOES = null;
+    return r;
+  } catch(e){
+    if (e.sessao){ sessaoAcabou(); return; }
+    estadoNuvem(`Não deu para salvar agora (${e.message}). Tentando de novo em 20 segundos…`);
+    timerNuvem = setTimeout(() => enviarNuvem(), 20000);
+    if (nomeVersao) throw e;
+  } finally { enviando = false; }
+}
+// Se a pessoa fechar a aba logo depois de mexer, ainda manda o que faltou.
+window.addEventListener('pagehide', () => {
+  if (nuvemPend && SESS.token && window.CALC_API && navigator.sendBeacon)
+    navigator.sendBeacon(window.CALC_API, new Blob([JSON.stringify({acao:'salvar', token:SESS.token, dados:S})], {type:'text/plain'}));
+});
+
+/* --- Abrir a calculadora depois de entrar --- */
+function lerCopia(uid){ try { return JSON.parse(localStorage.getItem('calcBeleza.copia.' + uid)); } catch(e){ return null; } }
+function abrirCalc(token, r, master){
+  SESS = {token, usuario:r.usuario, master:!!master};
+  if (!master) localStorage.setItem(TK, token);
+  const copia = lerCopia(r.usuario.id);
+  S = r.dados || (copia && copia.salao ? copia : null) || estadoPadrao();
+  S.ui = Object.assign({aba:'salao', serv:null}, (copia && copia.ui) || S.ui || {});
+  ultimoEnviado = r.dados ? semUi(r.dados) : '';
+  VERSOES = null; nuvemPend = false;
+  $('#olaUsuario').textContent = `Olá, ${r.usuario.nome}!`;
+  $('#faixaMaster').hidden = !master;
+  $('#masterNome').textContent = `${r.usuario.nome} ${r.usuario.sobrenome}`;
+  $('#btSair').hidden = !!master;
+  document.title = master ? `Master · ${r.usuario.nome} · Calculadora da Beleza` : 'Calculadora da Beleza · Ferreira Gestão de Salões';
+  mostrar('calc'); render();
+  if (!r.dados) agendarNuvem(); else estadoNuvem('✓ Seus dados estão salvos na sua conta.');
+}
+function sessaoAcabou(){
+  localStorage.removeItem(TK); sessionStorage.removeItem(TKM);
+  SESS = {token:null, usuario:null, master:false}; S = null;
+  trocarAuth('entrar'); erroForm('fEntrar', 'Sua sessão terminou. Entre de novo com seu e-mail e senha.'); mostrar('capa');
+}
+async function sair(){
+  if (nuvemPend) { try { await enviarNuvem(); } catch(e){} }
+  try { await api('sair', {token:SESS.token}); } catch(e){}
+  localStorage.removeItem(TK);
+  SESS = {token:null, usuario:null, master:false}; S = null;
+  trocarAuth('entrar'); erroForm('fEntrar'); mostrar('capa');
+}
+async function fecharMaster(){
+  if (nuvemPend) { try { await enviarNuvem(); } catch(e){} }
+  try { await api('sair', {token:SESS.token}); } catch(e){}
+  sessionStorage.removeItem(TKM);
+  SESS = {token:null, usuario:null, master:false}; S = null;
+  window.close();
+  setTimeout(() => { location.href = location.pathname; }, 300);
+}
+async function iniciar(){
+  const m = location.hash.match(/^#m=(\w+)/);
+  if (m){ sessionStorage.setItem(TKM, m[1]); history.replaceState(null, '', location.pathname + location.search); }
+  const tm = sessionStorage.getItem(TKM), tk = tm || localStorage.getItem(TK);
+  if (tk){
+    try { const r = await api('sessao', {token:tk}); abrirCalc(tk, r, !!tm); return; }
+    catch(e){
+      if (e.sessao){ if (tm) sessionStorage.removeItem(TKM); else localStorage.removeItem(TK); }
+      else { trocarAuth('entrar'); erroForm('fEntrar', e.message); }
+    }
+  }
+  mostrar('capa');
+}
+
+/* --- Formulários da capa --- */
+const FORMS = {cadastro:'fCadastro', entrar:'fEntrar', esqueci:'fEsqueci'};
+function trocarAuth(qual){
+  Object.entries(FORMS).forEach(([q,id]) => { document.getElementById(id).hidden = q !== qual; });
+  document.querySelectorAll('.abas-acesso button').forEach(b => b.classList.toggle('on', b.dataset.auth === (qual === 'esqueci' ? 'entrar' : qual)));
+}
+function erroForm(id, t){ const el = document.querySelector(`#${id} .erro`); if (el) el.textContent = t || ''; }
+function dadosForm(f){ const o = {}; new FormData(f).forEach((v,k) => { o[k] = String(v).trim(); }); return o; }
+async function ocupado(botao, fn){
+  const t = botao.textContent; botao.disabled = true; botao.textContent = 'Aguarde…';
+  try { return await fn(); } finally { botao.disabled = false; botao.textContent = t; }
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-auth]');
+  if (a){ trocarAuth(a.dataset.auth); return; }
+  const v = e.target.closest('[data-ver]');
+  if (v){ const i = v.previousElementSibling; i.type = i.type === 'password' ? 'text' : 'password'; v.textContent = i.type === 'password' ? 'mostrar' : 'esconder'; }
+});
+$('#fCadastro').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target, d = dadosForm(f);
+  d.senha = f.senha.value; d.aceite = f.aceite.checked; erroForm('fCadastro');
+  const falta = ['nome','sobrenome','email','whatsapp','documento','senha'].find(k => !d[k]);
+  if (falta){ erroForm('fCadastro', 'Preencha todos os campos (só o Instagram é opcional).'); f[falta].focus(); return; }
+  if (d.senha.length < 8) return erroForm('fCadastro', 'A senha precisa ter pelo menos 8 caracteres.');
+  if (d.senha !== f.senha2.value) return erroForm('fCadastro', 'As duas senhas estão diferentes.');
+  if (!d.aceite) return erroForm('fCadastro', 'Para criar a conta, marque que concorda com o uso dos dados.');
+  delete d.senha2;
+  try { const r = await ocupado(f.querySelector('[type=submit]'), () => api('cadastrar', d)); f.reset(); abrirCalc(r.token, r, false); }
+  catch(err){ erroForm('fCadastro', err.message); }
+});
+$('#fEntrar').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target; erroForm('fEntrar');
+  if (!f.email.value.trim() || !f.senha.value) return erroForm('fEntrar', 'Preencha o e-mail e a senha.');
+  try { const r = await ocupado(f.querySelector('[type=submit]'), () => api('entrar', {email:f.email.value.trim(), senha:f.senha.value})); f.senha.value = ''; abrirCalc(r.token, r, false); }
+  catch(err){ erroForm('fEntrar', err.message); }
+});
+$('#fEsqueci').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target, ok = f.querySelector('.okmsg'); erroForm('fEsqueci'); ok.textContent = '';
+  if (!f.email.value.trim()) return erroForm('fEsqueci', 'Digite o e-mail do seu cadastro.');
+  try {
+    const msg = await ocupado(f.querySelector('[type=submit]'), () => api('esqueci', {email:f.email.value.trim()}));
+    ok.textContent = msg; $('#etapaCodigo').hidden = false; f.querySelector('[type=submit]').textContent = 'Mandar outro código'; f.codigo.focus();
+  } catch(err){ erroForm('fEsqueci', err.message); }
+});
+$('#btRedefinir').addEventListener('click', async e => {
+  const f = $('#fEsqueci'); erroForm('fEsqueci');
+  if (!/^\d{6}$/.test(f.codigo.value.trim())) return erroForm('fEsqueci', 'Digite os 6 números do código.');
+  if (f.senha.value.length < 8) return erroForm('fEsqueci', 'A nova senha precisa ter pelo menos 8 caracteres.');
+  if (f.senha.value !== f.senha2.value) return erroForm('fEsqueci', 'As duas senhas estão diferentes.');
+  try {
+    const r = await ocupado(e.currentTarget, () => api('redefinir', {email:f.email.value.trim(), codigo:f.codigo.value.trim(), senha:f.senha.value}));
+    f.reset(); $('#etapaCodigo').hidden = true; f.querySelector('.okmsg').textContent = '';
+    abrirCalc(r.token, r, false);
+  } catch(err){ erroForm('fEsqueci', err.message); }
+});
+
+/* --- Aba Minha conta --- */
+function telaConta(){
+  const u = SESS.usuario;
+  const cf = (rot, nome, val, extra='') => `<label class="f"><span class="lbl">${rot}</span><input data-c="${nome}" value="${esc(val || '')}" ${extra}></label>`;
+  return `
+  ${guia('Como usar: sua conta', [
+    'Confira seus dados de contato. Se mudar de WhatsApp ou de Instagram, atualize aqui.',
+    'Em <b>Versões salvas</b> fica o seu histórico: cada vez que você entra e mexe na calculadora, guardamos como ficou. Dá para voltar para qualquer uma.',
+    'Antes de uma mudança grande (por exemplo, trocar todos os preços), clique em <b>Guardar esta versão</b> e dê um nome.'
+  ])}
+  <section class="card">
+    <h2>Meus dados</h2>
+    <p class="sub">E-mail de acesso: <b>${esc(u.email)}</b>. Para trocar o e-mail, fale com a Ferreira Gestão de Salões.</p>
+    <div class="grid">${cf('Nome','nome',u.nome)}${cf('Sobrenome','sobrenome',u.sobrenome)}${cf('WhatsApp','whatsapp',u.whatsapp,'type="tel"')}${cf('Instagram','instagram',u.instagram,'placeholder="@seuperfil"')}${cf(u.tipo_doc || 'CPF ou CNPJ','documento',u.documento)}</div>
+    <div class="row" style="margin-top:12px"><button class="btn pri" data-act="salvarPerfil">Salvar meus dados</button><span class="muted" id="msgPerfil"></span></div>
+  </section>
+  <section class="card">
+    <h2>Versões salvas ${T('Cada entrada sua na calculadora vira uma versão. Se algo der errado, volte para uma versão anterior: antes de trocar, a situação de agora também fica guardada.')}</h2>
+    <p class="sub">Guarde a situação de agora com um nome, ou volte para uma versão anterior.</p>
+    <div class="row" style="margin-bottom:12px"><input id="nomeVersao" maxlength="80" placeholder="Ex.: Preços de dezembro" style="max-width:320px"><button class="btn" data-act="guardarVersao">Guardar esta versão</button></div>
+    <div id="listaVersoes" class="versoes"><span class="muted">Carregando versões…</span></div>
+  </section>
+  ${SESS.master ? '' : `
+  <section class="card">
+    <h2>Trocar minha senha</h2>
+    <div class="grid">
+      <label class="f"><span class="lbl">Senha atual</span><input type="password" data-c="atual" autocomplete="current-password"></label>
+      <label class="f"><span class="lbl">Nova senha (8 ou mais)</span><input type="password" data-c="nova" autocomplete="new-password"></label>
+      <label class="f"><span class="lbl">Repita a nova senha</span><input type="password" data-c="nova2" autocomplete="new-password"></label>
+    </div>
+    <div class="row" style="margin-top:12px"><button class="btn" data-act="trocarSenha">Trocar senha</button><span class="muted" id="msgSenha"></span></div>
+  </section>
+  <section class="card"><h2>Sair</h2><p class="sub">Seus dados ficam salvos. Para voltar, é só entrar com seu e-mail e senha.</p><button class="btn" data-act="sair">Sair da minha conta</button></section>`}`;
+}
+const TIPOS_VERSAO = {entrada:'entrada', manual:'guardada por você', master:'ajuste da Ferreira'};
+async function carregarVersoes(){
+  if (!$('#listaVersoes')) return;
+  try {
+    if (nuvemPend) await enviarNuvem();
+    if (!VERSOES) VERSOES = await api('historico', {token:SESS.token});
+    const box = $('#listaVersoes'); if (!box) return;
+    box.innerHTML = VERSOES.length ? VERSOES.map((v,i) => `<div class="versao"><div><b>${esc(v.nome)}</b>${i === 0 ? ' <span class="tag ok">mais recente</span>' : ''}<small>${quando(v.atualizada)} · ${v.servicos} serviço(s) · ${TIPOS_VERSAO[v.tipo] || v.tipo}</small></div><button class="btn sm" data-act="abrirVersao" data-id="${esc(v.id)}" data-nome="${esc(v.nome)}">Voltar para esta versão</button></div>`).join('')
+      : '<span class="muted">Ainda não há versões. Elas aparecem assim que você mexer na calculadora.</span>';
+  } catch(e){
+    if (e.sessao) return sessaoAcabou();
+    const box = $('#listaVersoes'); if (box) box.innerHTML = `<span class="muted">Não deu para carregar as versões: ${esc(e.message)}</span>`;
+  }
+}
+const valC = k => { const el = document.querySelector(`[data-c="${k}"]`); return el ? el.value.trim() : ''; };
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  switch (b.dataset.act){
+    case 'sair': return sair();
+    case 'fecharMaster': return fecharMaster();
+    case 'salvarPerfil': {
+      const m = $('#msgPerfil');
+      try {
+        const u = await ocupado(b, () => api('perfil', {token:SESS.token, nome:valC('nome'), sobrenome:valC('sobrenome'), whatsapp:valC('whatsapp'), instagram:valC('instagram'), documento:valC('documento')}));
+        SESS.usuario = u; $('#olaUsuario').textContent = `Olá, ${u.nome}!`; render(); aviso('Seus dados foram atualizados.');
+      } catch(err){ if (err.sessao) return sessaoAcabou(); m.textContent = err.message; }
+      return; }
+    case 'trocarSenha': {
+      const m = $('#msgSenha');
+      if (valC('nova').length < 8) { m.textContent = 'A nova senha precisa ter pelo menos 8 caracteres.'; return; }
+      if (valC('nova') !== valC('nova2')) { m.textContent = 'As duas senhas novas estão diferentes.'; return; }
+      try { await ocupado(b, () => api('trocarSenha', {token:SESS.token, atual:document.querySelector('[data-c="atual"]').value, nova:document.querySelector('[data-c="nova"]').value}));
+        document.querySelectorAll('[data-c="atual"],[data-c="nova"],[data-c="nova2"]').forEach(i => { i.value = ''; }); m.textContent = '✓ Senha trocada.'; }
+      catch(err){ if (err.sessao) return sessaoAcabou(); m.textContent = err.message; }
+      return; }
+    case 'guardarVersao': {
+      const nome = $('#nomeVersao').value.trim() || `Guardada em ${quando(new Date(Date.now() - new Date().getTimezoneOffset()*60e3).toISOString())}`;
+      try { await ocupado(b, () => enviarNuvem(nome)); VERSOES = null; carregarVersoes(); aviso(`Versão "${nome}" guardada.`); $('#nomeVersao').value = ''; }
+      catch(err){ aviso(`Não deu para guardar: ${err.message}`); }
+      return; }
+    case 'abrirVersao': {
+      if (!confirmar(b, 'versao' + b.dataset.id, 'Troca o que está na tela. Clique de novo')) return;
+      try {
+        const d = await ocupado(b, () => api('versao', {token:SESS.token, id:b.dataset.id}));
+        await enviarNuvem(`Como estava antes de voltar para "${b.dataset.nome}"`);
+        const ui = S.ui; S = d; S.ui = Object.assign({}, ui, {aba:'salao', serv:null});
+        VERSOES = null; render(); agendarNuvem(); aviso(`Pronto: a calculadora voltou para "${b.dataset.nome}".`);
+      } catch(err){ if (err.sessao) return sessaoAcabou(); aviso(`Não deu para abrir a versão: ${err.message}`); }
+      return; }
+  }
+});
+iniciar();
+</script>
+</body>
+</html>
